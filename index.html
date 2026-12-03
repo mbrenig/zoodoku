@@ -23,12 +23,12 @@
 /* Layout: one-screen game. A wooden zoo sign for a header, a full-bleed board (the enclosures) that takes all spare height, a thumb-reach action row. */
 :root{
   --bg:#cfe3b4; --bg2:#eef3d6; --ink:#33240f; --muted:#5f5238; --panel:#fff9e9; --line:#cdb98a; --accent:#2e8b4a; --on-accent:#ffffff; --veil:rgba(207,227,180,.88);
-  --wood:#8b5a2b; --wood2:#a9733d; --wood-ink:#fff4d6; --sun:#ffd34d; --print:rgba(60,90,30,.11);
+  --wood:#8b5a2b; --wood2:#a9733d; --wood-ink:#fff4d6; --sun:#ffd34d; --print:rgba(60,90,30,.11); --heart:#d62839;
   --display:"Fredoka","Nunito","Trebuchet MS",system-ui,sans-serif;
   --body:"Nunito","Segoe UI",system-ui,sans-serif;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#13231a;--bg2:#1f3a29;--ink:#f5efd9;--muted:#b9b596;--panel:#263a2b;--line:#48614a;--accent:#63c574;--on-accent:#0e2412;--veil:rgba(19,35,26,.9);--wood:#6f4722;--wood2:#8a5c30;--wood-ink:#fff4d6;--sun:#ffd34d;--print:rgba(170,210,140,.07);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#13231a;--bg2:#1f3a29;--ink:#f5efd9;--muted:#b9b596;--panel:#263a2b;--line:#48614a;--accent:#63c574;--on-accent:#0e2412;--veil:rgba(19,35,26,.9);--wood:#6f4722;--wood2:#8a5c30;--wood-ink:#fff4d6;--sun:#ffd34d;--print:rgba(170,210,140,.07);color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#13231a;--bg2:#1f3a29;--ink:#f5efd9;--muted:#b9b596;--panel:#263a2b;--line:#48614a;--accent:#63c574;--on-accent:#0e2412;--veil:rgba(19,35,26,.9);--wood:#6f4722;--wood2:#8a5c30;--wood-ink:#fff4d6;--sun:#ffd34d;--print:rgba(170,210,140,.07);--heart:#ff6b7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#13231a;--bg2:#1f3a29;--ink:#f5efd9;--muted:#b9b596;--panel:#263a2b;--line:#48614a;--accent:#63c574;--on-accent:#0e2412;--veil:rgba(19,35,26,.9);--wood:#6f4722;--wood2:#8a5c30;--wood-ink:#fff4d6;--sun:#ffd34d;--print:rgba(170,210,140,.07);--heart:#ff6b7a;color-scheme:dark}
 html,body{height:100%}
 body{background:radial-gradient(120% 80% at 50% 45%,var(--bg2),var(--bg));color:var(--ink);font:500 15px/1.4 var(--body);display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 #deco{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--print);
@@ -43,6 +43,7 @@ h1::before,h1::after{content:"";position:absolute;top:50%;width:4px;height:4px;m
 h1::before{left:6px}h1::after{right:6px}
 h1 span{color:var(--sun)}
 .stats{display:flex;gap:10px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(12px,3.5vw,15px)}
+#lives{display:flex;gap:2px;font-size:1.15em;line-height:1}#lives i{font-style:normal;color:var(--heart);transition:color .3s,transform .3s}#lives i.gone{color:var(--line);transform:scale(.8)}
 .stats b{color:var(--ink);font-weight:700}
 .tiers{display:flex;gap:6px}
 .tiers button{flex:1;min-width:0;padding:7px 4px 6px;font-size:13px}
@@ -64,6 +65,7 @@ footer button{flex:1;min-width:0}
 .card h3{font:600 15px/1.1 var(--display);margin:6px 0 0;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
 .card summary{font:600 15px/1.1 var(--display);color:var(--accent);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;padding:6px 0}
 .card details ul{margin-top:6px}
+.fold{display:flex;flex-direction:column;gap:9px;margin-top:6px}
 .card ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px}
 .card label{display:flex;gap:12px;align-items:center;font-weight:700;border:1.5px solid var(--line);border-radius:11px;padding:10px 12px;cursor:pointer}
 .card label small{display:block;font-weight:500;color:var(--muted);font-size:13px}
@@ -79,7 +81,7 @@ footer button{flex:1;min-width:0}
 <div id="deco"></div>
 <header><div class="in">
   <div class="row"><h1>Zoo<span>Doku</span></h1>
-    <div class="stats"><span><b id="found">0</b>/11 found</span><span id="time">0:00</span><span id="num"></span></div></div>
+    <div class="stats"><span id="lives" role="img" aria-label="3 lives left"><i>&#9829;&#xFE0E;</i><i>&#9829;&#xFE0E;</i><i>&#9829;&#xFE0E;</i></span><span><b id="found">0</b>/<span id="of">11</span></span><span id="time">0:00</span><span id="num"></span></div></div>
   <div class="tiers" id="tiers" role="group" aria-label="Difficulty"></div>
 </div></header>
 <main id="stage"><canvas id="c" aria-label="ZooDoku board"></canvas>
@@ -92,34 +94,37 @@ footer button{flex:1;min-width:0}
 <div id="help" hidden><div class="card" role="dialog" aria-labelledby="helpT">
   <h2 id="helpT">Settings</h2>
   <label for="optSound"><input type="checkbox" id="optSound"><span>Sound<small>Each animal makes its noise when you find it</small></span></label>
+  <details id="howto"><summary>How to play</summary>
+  <ul><li>Find every animal: exactly one in each row, each column and each colour.</li>
+    <li>Animals never sit next to each other, not even diagonally.</li>
+    <li><b>Tap</b> a tile to mark it ✕ (no animal). Tap again to clear.</li>
+    <li><b>Drag</b> across tiles to mark many at once.</li>
+    <li><b>Double-tap</b> to reveal an animal. If the tile is empty you lose a life, and you only have three.</li>
+    <li>Every puzzle has one answer and never needs a guess. Hint shows the next logical step.</li></ul></details>
   <h3>Share</h3>
   <div class="share"><svg id="qr" viewBox="0 0 37 37" role="img" aria-label="QR code for mbrenig.github.io/zoodoku" shape-rendering="crispEdges"><rect width="37" height="37" fill="#fff"/><path fill="#000" d="M4 4h7v1h-7zM12 4h1v1h-1zM17 4h3v1h-3zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM16 5h4v1h-4zM21 5h1v1h-1zM23 5h2v1h-2zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h2v1h-2zM16 6h3v1h-3zM22 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM18 7h4v1h-4zM24 7h1v1h-1zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM22 8h2v1h-2zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM17 9h2v1h-2zM20 9h3v1h-3zM24 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM13 11h2v1h-2zM16 11h1v1h-1zM18 11h1v1h-1zM23 11h1v1h-1zM4 12h1v1h-1zM7 12h9v1h-9zM17 12h5v1h-5zM23 12h3v1h-3zM28 12h1v1h-1zM30 12h3v1h-3zM4 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM14 13h2v1h-2zM18 13h1v1h-1zM20 13h4v1h-4zM27 13h2v1h-2zM30 13h2v1h-2zM6 14h1v1h-1zM10 14h3v1h-3zM14 14h1v1h-1zM16 14h1v1h-1zM18 14h3v1h-3zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM30 14h1v1h-1zM4 15h2v1h-2zM16 15h1v1h-1zM18 15h2v1h-2zM21 15h1v1h-1zM28 15h2v1h-2zM32 15h1v1h-1zM5 16h2v1h-2zM8 16h3v1h-3zM13 16h3v1h-3zM17 16h2v1h-2zM20 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM26 16h2v1h-2zM32 16h1v1h-1zM5 17h1v1h-1zM8 17h2v1h-2zM12 17h1v1h-1zM14 17h3v1h-3zM19 17h1v1h-1zM21 17h2v1h-2zM26 17h7v1h-7zM10 18h2v1h-2zM13 18h2v1h-2zM18 18h2v1h-2zM21 18h1v1h-1zM23 18h1v1h-1zM25 18h1v1h-1zM30 18h1v1h-1zM32 18h1v1h-1zM5 19h1v1h-1zM14 19h5v1h-5zM25 19h2v1h-2zM28 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM4 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM14 20h2v1h-2zM19 20h2v1h-2zM29 20h1v1h-1zM4 21h1v1h-1zM7 21h3v1h-3zM11 21h2v1h-2zM14 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM23 21h2v1h-2zM28 21h1v1h-1zM30 21h2v1h-2zM4 22h2v1h-2zM9 22h4v1h-4zM15 22h5v1h-5zM22 22h2v1h-2zM26 22h2v1h-2zM29 22h1v1h-1zM32 22h1v1h-1zM4 23h4v1h-4zM11 23h2v1h-2zM14 23h4v1h-4zM19 23h1v1h-1zM22 23h5v1h-5zM28 23h3v1h-3zM4 24h3v1h-3zM10 24h2v1h-2zM13 24h2v1h-2zM17 24h1v1h-1zM20 24h2v1h-2zM24 24h8v1h-8zM12 25h1v1h-1zM15 25h3v1h-3zM19 25h1v1h-1zM21 25h2v1h-2zM24 25h1v1h-1zM28 25h2v1h-2zM4 26h7v1h-7zM12 26h3v1h-3zM17 26h1v1h-1zM19 26h2v1h-2zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h2v1h-2zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h2v1h-2zM16 27h2v1h-2zM19 27h1v1h-1zM21 27h1v1h-1zM23 27h2v1h-2zM28 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h2v1h-2zM15 28h1v1h-1zM17 28h1v1h-1zM20 28h1v1h-1zM23 28h7v1h-7zM31 28h2v1h-2zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h4v1h-4zM17 29h6v1h-6zM32 29h1v1h-1zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM13 30h2v1h-2zM18 30h4v1h-4zM25 30h1v1h-1zM27 30h2v1h-2zM30 30h3v1h-3zM4 31h1v1h-1zM10 31h1v1h-1zM15 31h1v1h-1zM18 31h1v1h-1zM25 31h1v1h-1zM27 31h4v1h-4zM32 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM15 32h2v1h-2zM18 32h2v1h-2zM23 32h4v1h-4z"/></svg>
     <div><p>Scan the code to play, or send the link.</p>
       <a id="shareUrl" href="https://mbrenig.github.io/zoodoku/" target="_blank" rel="noopener">mbrenig.github.io/zoodoku</a>
       <div class="btns"><button id="bShare" type="button">Share</button><button id="bLink" type="button">Copy link</button></div></div>
   </div>
-  <details id="howto"><summary>How to play</summary>
-  <ul><li>Find 11 animals: exactly one in every row, every column and every colour.</li>
-    <li>Animals never sit next to each other, not even diagonally.</li>
-    <li><b>Tap</b> a tile to mark it ✕ (no animal). Tap again to clear.</li>
-    <li><b>Drag</b> across tiles to mark many at once.</li>
-    <li><b>Double-tap</b> to reveal an animal; its row, column, colour and neighbours get ✕ for you. If the tile is empty, the game is over.</li>
-    <li>Every puzzle has one answer and never needs a guess. Hint shows the next logical step.</li></ul></details>
-  <h3>Play log</h3>
-  <p id="logInfo">No games recorded yet.</p>
+  <details id="logBox"><summary>Play log</summary>
+  <div class="fold"><p id="logInfo">No games recorded yet.</p>
   <div class="btns"><button id="bCopy" type="button">Copy log</button><button id="bClear" type="button">Clear log</button></div>
-  <textarea id="logOut" rows="4" readonly hidden aria-label="Play log text"></textarea>
+  <textarea id="logOut" rows="4" readonly hidden aria-label="Play log text"></textarea></div></details>
   <button id="bClose" type="button" class="primary">Play</button>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 /* ---------- puzzle core: solver + level designer (no DOM) ---------- */
-const N=11, NN=N*N;
+let N=11, NN=N*N;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const NB8=[], NB4=[];
+let NB8=[], NB4=[];
+/* board size is per level: 8x8 up to 11x11 */
+function setSize(n){N=n;NN=n*n;NB8=[];NB4=[];
 for(let i=0;i<NN;i++){const r=(i/N)|0,c=i%N,a=[],b=[];
   for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;if(rr<0||cc<0||rr>=N||cc>=N)continue;a.push(rr*N+cc);if(!dr||!dc)b.push(rr*N+cc)}
-  NB8.push(a);NB4.push(b)}
+  NB8.push(a);NB4.push(b)}}
+setSize(11);
 function popcount(m){let k=0;while(m){m&=m-1;k++}return k}
 
 /* Human-style deduction engine. Every rule is sound, so a full solve proves the
@@ -183,17 +188,17 @@ function solve(reg,o){
 }
 
 const TIERS=[
-  {id:'cub',name:'Cub',max:2,ok:l=>l[2]>=1},
-  {id:'keeper',name:'Keeper',max:3,ok:(l,nt)=>nt?l[3]>=2:(l[3]>=1||l[2]>=5)},
-  {id:'ranger',name:'Ranger',max:4,ok:l=>l[4]>=1&&l[3]+l[4]>=4},
-  {id:'zoologist',name:'Zoologist',max:5,ok:l=>l[4]+l[5]>=3&&l[3]>=2}];
+  {id:'cub',n:8,name:'Cub',max:2,ok:l=>l[2]>=1},
+  {id:'keeper',n:9,name:'Keeper',max:3,ok:(l,nt)=>nt?l[3]>=2:(l[3]>=1||l[2]>=5)},
+  {id:'ranger',n:10,name:'Ranger',max:4,ok:l=>l[4]>=1&&l[3]+l[4]>=4},
+  {id:'zoologist',n:11,name:'Zoologist',max:5,ok:l=>l[4]+l[5]>=3&&l[3]>=2}];
 function hardness(l){return l[2]+3*l[3]+6*l[4]+10*l[5]}
 
 /* Level designer: hide 11 animals, grow colour regions around them, then nudge region
    borders one cell at a time, keeping only changes that make the board more solvable
    by pure logic. Once it is fully solvable, keep nudging towards the tier's hardness. */
 class Gen{
-  constructor(seed,tier,nt){this.rng=mulberry32((seed*7919+tier*131+(nt?1:0))|0);this.tier=TIERS[tier];this.nt=nt;this.total=0;this.fallback=null;this.restart()}
+  constructor(seed,tier,nt){this.rng=mulberry32((seed*7919+tier*131+(nt?1:0))|0);this.tier=TIERS[tier];setSize(this.tier.n);this.nt=nt;this.total=0;this.fallback=null;this.restart()}
   ri(n){return (this.rng()*n)|0}
   restart(){const rng=this.rng,nt=this.nt;
     const cols=new Array(N).fill(-1),used=new Array(N).fill(false);
@@ -217,7 +222,7 @@ class Gen{
   mutate(){const reg=this.reg,size=this.size;
     for(let t=0;t<40;t++){const x=this.ri(NN);if(this.sol[x])continue;const g=reg[x];if(size[g]<=2)continue;
       const nb=NB4[x].filter(j=>reg[j]!==g);if(!nb.length)continue;const h=reg[nb[this.ri(nb.length)]];
-      if(size[h]>=24||!this.connectedWithout(g,x))continue;
+      if(size[h]>=Math.round(NN/5)||!this.connectedWithout(g,x))continue;
       reg[x]=h;size[g]--;size[h]++;return()=>{reg[x]=g;size[g]++;size[h]--}}
     return null}
   out(){return{reg:Array.from(this.reg),sol:Array.from(this.sol),lv:this.res.lv,tries:this.total}}
@@ -256,7 +261,7 @@ const tgt=new THREE.Vector3(0,.3,-.1),dir=new THREE.Vector3(0,Math.cos(.13),Math
 function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   let lo=6,hi=300;const v=new THREE.Vector3();
   for(let it=0;it<24;it++){const d=(lo+hi)/2;camera.position.copy(tgt).addScaledVector(dir,d);camera.lookAt(tgt);camera.updateMatrixWorld();
-    let ok=true;for(const x of[-5.72,5.72])for(const z of[-6.35,5.72])for(const y of[0,.9]){v.set(x,y,z).project(camera);if(Math.abs(v.x)>.98||Math.abs(v.y)>.97)ok=false}
+    let ok=true;for(const x of[-(N/2+.22),N/2+.22])for(const z of[-(N/2+.85),N/2+.22])for(const y of[0,.9]){v.set(x,y,z).project(camera);if(Math.abs(v.x)>.98||Math.abs(v.y)>.97)ok=false}
     if(ok)hi=d;else lo=d}
   camera.position.copy(tgt).addScaledVector(dir,hi);camera.lookAt(tgt);base.copy(camera.position)}
 if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else addEventListener('resize',fit);
@@ -265,6 +270,7 @@ function tex(draw){const c=document.createElement('canvas');c.width=c.height=128
 const topTex=tex(g=>{g.fillStyle='#c4c4c4';g.fillRect(0,0,128,128);g.fillStyle='#fff';const r=18,a=7,b=121;g.beginPath();g.moveTo(a+r,a);g.arcTo(b,a,b,b,r);g.arcTo(b,b,a,b,r);g.arcTo(a,b,a,a,r);g.arcTo(a,a,b,a,r);g.fill()});
 const flat=t=>new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false});
 const xMat=flat(tex(g=>{g.lineCap='round';for(const[c,w]of[['rgba(255,255,255,.75)',26],['rgba(30,22,48,.92)',15]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(38,38);g.lineTo(90,90);g.moveTo(90,38);g.lineTo(38,90);g.stroke()}}));
+const xBadMat=flat(tex(g=>{g.lineCap='round';for(const[c,w]of[['rgba(255,255,255,.75)',26],['rgba(214,40,40,1)',15]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(38,38);g.lineTo(90,90);g.moveTo(90,38);g.lineTo(38,90);g.stroke()}}));
 const dotMat=flat(tex(g=>{g.fillStyle='rgba(38,28,60,.42)';g.beginPath();g.arc(64,64,11,0,7);g.fill()}));
 const ringMat=flat(tex(g=>{g.strokeStyle='#fff';g.lineWidth=12;g.beginPath();g.arc(64,64,50,0,7);g.stroke();g.strokeStyle='rgba(38,28,60,.9)';g.lineWidth=4;g.beginPath();g.arc(64,64,58,0,7);g.stroke()}));
 const topM=PAL.map(c=>new THREE.MeshLambertMaterial({color:c,map:topTex}));
@@ -278,7 +284,8 @@ const eyeM=new THREE.MeshBasicMaterial({color:0x1d1826}),noseM=new THREE.MeshLam
 /* --- the zoo: 11 animal faces built from simple shapes. P = plain part, R = part with a dark outline --- */
 const cube=new THREE.BoxGeometry(1,1,1),smileG=new THREE.TorusGeometry(1,.13,5,14,2.2);smileG.rotateZ(-Math.PI/2-1.1);
 const rimM=new THREE.MeshBasicMaterial({color:0x1d1826}),shineM=new THREE.MeshBasicMaterial({color:0xffffff}),mats={};
-const NAMES=['pig','dog','horse','cat','giraffe','elephant','lion','rabbit','crocodile','monkey','frog'];
+const NAMES=['pig','dog','horse','cat','giraffe','elephant','lion','rabbit','crocodile','monkey','frog','dragon','sheep','cow','parrot','mouse','kangaroo','fox','chicken','snake'];
+const ringG=new THREE.TorusGeometry(1,.32,8,22);
 const ZOO=[
  (P,R,B,E)=>{const c=0xf5a3b5;B(k=>R(cone,0xe88aa2,.14,.2,.08,k*.27,.29,-.01,-k*.5));R(sph,c,.38,.34,.2,0,-.02);
    P(sph,0xf07f9c,.17,.12,.09,0,-.11,.16);B(k=>P(sph,0x9c3f58,.028,.045,.03,k*.065,-.11,.235));E(.16,.09,.175)},
@@ -311,7 +318,42 @@ const ZOO=[
    P(smileG,d,.09,.07,.12,0,-.11,.225);E(.1,.07,.21,.85)},
  (P,R,B,E)=>{const c=0x7ed957,d=0x2f6b2a;R(sph,c,.4,.27,.2,0,-.08);
    B(k=>{R(sph,c,.14,.14,.14,k*.2,.2,.02);P(sph,0xffffff,.1,.1,.06,k*.2,.2,.13);P(sph,eyeM,.05,.06,.03,k*.2,.2,.18);P(sph,shineM,.018,.02,.012,k*.2+.02,.225,.205);
-     P(sph,d,.018,.018,.02,k*.05,-.02,.21);P(sph,0xf79ab0,.05,.035,.02,k*.27,-.1,.15)});P(smileG,d,.24,.17,.25,0,.02,.185)}];
+     P(sph,d,.018,.018,.02,k*.05,-.02,.21);P(sph,0xf79ab0,.05,.035,.02,k*.27,-.1,.15)});P(smileG,d,.24,.17,.25,0,.02,.185)},
+ /* dragon */
+ (P,R,B,E)=>{const c=0xd9483b,d=0x8f241c,y=0xf4d35e;B(k=>{R(cone,y,.06,.2,.06,k*.17,.4,-.01,-k*.35);R(cone,d,.1,.18,.05,k*.34,.14,-.01,-k*1.2)});
+   R(sph,c,.3,.29,.2,0,.06);R(sph,c,.2,.16,.17,0,-.19,.04);P(cone,y,.04,.09,.04,0,.34,.1);
+   P(cone,0xff9f1c,.08,.16,.04,0,-.4,.06,Math.PI);P(cone,0xffe066,.045,.09,.04,0,-.38,.09,Math.PI);
+   B(k=>{P(sph,0x5a1410,.03,.035,.03,k*.07,-.21,.2);P(sph,0xfff07a,.065,.07,.04,k*.13,.11,.17);P(sph,eyeM,.02,.055,.03,k*.13,.11,.2)})},
+ /* sheep */
+ (P,R,B,E)=>{const w=0xf5f2ea,f=0x3d3531;for(let j=0;j<10;j++)R(sph,w,.13,.13,.1,Math.cos(j*.628)*.27,Math.sin(j*.628)*.27+.04,-.02);P(sph,w,.3,.3,.1,0,.04,-.02);
+   B(k=>R(sph,f,.1,.05,.05,k*.29,.0,.03,k*.4));P(sph,f,.2,.24,.18,0,-.05,.02);P(sph,w,.15,.1,.1,0,.2,.12);
+   B(k=>{P(sph,0xffffff,.05,.06,.03,k*.09,-.02,.18);P(sph,eyeM,.025,.03,.02,k*.09,-.02,.205)});P(sph,0xf5a9bd,.045,.03,.03,0,-.19,.165)},
+ /* cow */
+ (P,R,B,E)=>{const c=0xfaf7f2,d=0x2b2b2b;B(k=>{R(cone,0xe9dcc0,.05,.15,.05,k*.2,.36,-.01,-k*.5);R(sph,c,.11,.06,.05,k*.36,.12,-.01,k*.3)});R(sph,c,.3,.32,.2,0,0);
+   P(sph,d,.13,.15,.06,-.17,.13,.13);P(sph,d,.08,.08,.05,.21,.0,.13);P(sph,0xf7b6c2,.22,.14,.12,0,-.2,.1);B(k=>P(sph,0xb5677a,.03,.04,.03,k*.09,-.2,.205));E(.13,.07,.185)},
+ /* parrot */
+ (P,R,B,E)=>{const c=0xe63946,b=0x2f6fde;R(cone,0xffd23f,.06,.17,.05,0,.38,-.01);B(k=>R(cone,b,.05,.15,.05,k*.1,.34,-.01,-k*.4));R(sph,c,.3,.32,.2,0,.02);
+   B(k=>P(sph,0xffffff,.1,.11,.06,k*.14,.08,.14));E(.14,.08,.2,.7);P(sph,0xf4a261,.11,.13,.12,0,-.1,.14);P(cone,0xe07b39,.07,.13,.06,0,-.25,.16,Math.PI);
+   B(k=>P(sph,0xffd23f,.07,.1,.04,k*.26,-.14,.08))},
+ /* mouse */
+ (P,R,B,E)=>{const c=0xb8b8c4;B(k=>{R(sph,c,.17,.17,.08,k*.27,.24,-.02);P(sph,0xf5b5c5,.11,.11,.04,k*.27,.24,.04)});R(sph,c,.28,.27,.2,0,-.06);
+   B(k=>{P(cube,eyeM,.17,.009,.01,k*.24,-.16,.14,k*.12);P(cube,eyeM,.17,.009,.01,k*.24,-.2,.14,-k*.12)});
+   P(sph,0xe6e6ee,.13,.1,.1,0,-.18,.12);P(sph,0xf07f9c,.04,.035,.03,0,-.2,.225);E(.11,-.02,.19,.9)},
+ /* kangaroo, with a joey */
+ (P,R,B,E)=>{const c=0xc98b5a,l=0xf3dcc0;B(k=>{R(sph,c,.08,.22,.07,k*.15,.3,-.01,-k*.25);P(sph,l,.04,.15,.03,k*.15,.3,.05,-k*.25)});R(sph,c,.24,.3,.2,0,-.06);
+   P(sph,l,.15,.14,.1,0,-.2,.12);P(sph,eyeM,.055,.04,.03,0,-.16,.22);E(.11,.04,.18,.85);
+   B(k=>R(sph,c,.03,.07,.03,.3+k*.045,-.24,.1,-k*.25));R(sph,c,.09,.09,.08,.3,-.36,.12);B(k=>P(sph,eyeM,.018,.022,.015,.3+k*.035,-.35,.2));P(sph,eyeM,.02,.015,.015,.3,-.39,.2)},
+ /* fox */
+ (P,R,B,E)=>{const c=0xf0762b,d=0x2b2b2b;B(k=>{R(cone,c,.14,.26,.08,k*.24,.31,-.01,-k*.3);P(cone,d,.07,.12,.05,k*.262,.385,.03,-k*.3)});R(sph,c,.34,.3,.2,0,0);
+   B(k=>P(sph,0xffffff,.17,.14,.08,k*.17,-.12,.13));P(cone,0xffffff,.13,.2,.1,0,-.2,.12,Math.PI);P(sph,eyeM,.05,.04,.03,0,-.29,.2);E(.13,.07,.19,.85)},
+ /* chicken */
+ (P,R,B,E)=>{const c=0xfffdf5,r=0xe63946;[[-.08,.32],[0,.37],[.08,.32]].forEach(q=>R(sph,r,.07,.09,.06,q[0],q[1],-.01));R(sph,c,.29,.3,.2,0,0);
+   B(k=>{P(sph,r,.045,.085,.04,k*.04,-.26,.15);P(sph,0xf9b4c0,.05,.035,.02,k*.2,-.06,.15)});P(cone,0xf6a623,.09,.15,.08,0,-.1,.17,Math.PI);E(.13,.09,.18,.8)},
+ /* snake, coiled */
+ (P,R,B,E)=>{const c=0x9b5de5,d=0x6b34b8;P(sph,d,.2,.18,.04,0,-.12,-.02);R(ringG,c,.27,.25,.25,0,-.12,0);
+   for(let j=0;j<8;j++)P(sph,0xe2ccff,.035,.035,.03,Math.cos(j*.785+.4)*.27,Math.sin(j*.785+.4)*.25-.12,.075);
+   P(cube,0xe63946,.02,.13,.02,0,.04,.2);B(k=>P(cube,0xe63946,.016,.06,.02,k*.022,-.04,.2,k*.5));R(sph,c,.17,.14,.16,0,.2,.1);
+   B(k=>{P(sph,0xfff07a,.045,.05,.03,k*.08,.23,.22);P(sph,eyeM,.014,.04,.02,k*.08,.23,.245)})}];
 function makeAnimal(a){const g=new THREE.Group(),face=new THREE.Group();
   const M=m=>typeof m==='number'?(mats[m]||(mats[m]=new THREE.MeshLambertMaterial({color:m}))):m;
   const P=(geo,m,sx,sy,sz,x,y,z,rz)=>{const o=new THREE.Mesh(geo,M(m));o.scale.set(sx,sy,sz);o.position.set(x,y,z||0);if(rz)o.rotation.z=rz;face.add(o);return o};
@@ -358,6 +400,10 @@ const GRUNT={src:'pulse',f:[105,128,92],d:.2,jit:6,fm:[[[450,720,480],5,3],[[130
 const BARK={src:'saw',f:[420,520,330,220],d:.17,jit:25,fm:[[[650,1000,600],3,3],[[1500,1900,1300],4,2],[[2800,2500],5,1]],n:.4,am:[90,70,.5],env:[0,1,.8,.35,0],dist:3};
 const OO={src:'saw',f:[380,460,400],d:.13,fm:[[[380,430],5,3],[[850,900],6,1.5]],env:[0,1,.8,0]};
 const AH={src:'saw',f:[620,820,640],d:.17,jit:15,fm:[[[950,1100],4,3],[[1500,1700],5,2],[[2900,2900],6,.7]],env:[0,1,.9,0],n:.1,dist:3};
+const SQUAWK={src:'saw',f:[1800,2600,2200,1500],d:.3,jit:60,am:[70,50,.7],fm:[[[2200,3000,2400],3,3],[[3800,4200],4,1.5]],n:.35,env:[0,1,.9,.5,0],dist:3};
+const TCHK={src:'none',n:.8,nf:[[1400,1000],3],d:.05,env:[0,1,0]};
+const YIP={src:'saw',f:[900,1300,800],d:.12,jit:30,fm:[[[1200,1600,1100],3,3],[[2600,2900],4,1.5]],n:.25,env:[0,1,.7,0],dist:2};
+const CLUCK={src:'saw',f:[500,650,480],d:.07,fm:[[[900,1200],4,3],[[2400,2600],5,1.5]],env:[0,1,.5,0],n:.1};
 const SNIFF={src:'none',n:.6,nf:[[3000,4500],1.5],d:.07,env:[0,1,.5,0]};
 /* in NAMES order: two grunts, two barks, a falling whinny, a meow, a low hum and a snort, a trumpet, a roar,
    squeaks and sniffs, a hiss over a rattle, a pant-hoot, a ribbit */
@@ -372,30 +418,40 @@ const VOICES=[
  [{src:'sine',f:[1900,2600,2100],d:.09,env:[0,1,.6,0]},{src:'sine',f:[2000,2750,2100],d:.09,env:[0,1,.6,0],at:.14},Object.assign({at:.34},SNIFF),Object.assign({at:.46},SNIFF)],
  [{src:'none',n:1,nf:[[2500,4200,3000],.8],d:1,env:[0,.5,1,.9,.5,0],v:.35},{src:'pulse',f:[38,46,34],d:1,jit:3,fm:[[[500,700,450],3,3],[[1300,1500],4,1.5]],env:[0,.8,1,.8,.4,0],dist:3}],
  [OO,again(OO,.19,1.1),again(OO,.38,1.2),Object.assign(again(AH,.6,1),{}),again(AH,.83,1.08)],
- [{src:'pulse',f:[75,80],d:.13,fm:[[[800,1000],6,3],[[2000,2200],7,1.5]],env:[0,1,.8,0]},{src:'pulse',f:[85,112],d:.22,at:.17,fm:[[[1000,1500],6,3],[[2300,2900],7,1.5]],env:[0,.8,1,.7,0]}]];
-const LOUD=[2.0,1.15,0.8,0.93,4.6,0.73,1.67,1.01,1.23,0.76,2.42];
+ [{src:'pulse',f:[75,80],d:.13,fm:[[[800,1000],6,3],[[2000,2200],7,1.5]],env:[0,1,.8,0]},{src:'pulse',f:[85,112],d:.22,at:.17,fm:[[[1000,1500],6,3],[[2300,2900],7,1.5]],env:[0,.8,1,.7,0]}],
+ /* dragon roar with a whoosh of fire, sheep baa, cow moo, parrot squawks, mouse squeaks, kangaroo clicks and a thump, fox yips, chicken clucks, snake hiss */
+ [{src:'pulse',f:[220,180,140,110],d:1,jit:12,fm:[[[700,900,650],2.5,3],[[1600,1900,1500],3,2]],am:[40,26,.7],n:.4,env:[0,.7,1,1,.7,.4,0],dist:3},{src:'none',n:1,nf:[[1200,3000,2200],.7],d:.9,at:.35,env:[0,.4,1,.8,.4,0],v:.3}],
+ [{src:'saw',f:[430,470,450,420],d:.75,vib:[14,22],jit:10,am:[13,11,.55],fm:[[[700,850,750],4,3],[[1700,1900,1700],5,2],[[2800,2800],6,.8]],env:[0,1,1,.9,.7,0],n:.05}],
+ [{src:'saw',f:[150,190,200,185,150],d:1.3,jit:4,vib:[4,4],fm:[[[350,420,600,500],4,3],[[900,1000,1200,1000],4,2],[[2400,2400],6,.7]],env:[0,.6,1,1,1,.8,.5,0],n:.04}],
+ [SQUAWK,again(SQUAWK,.4,.9)],
+ [{src:'sine',f:[3000,4200,3400],d:.07,env:[0,1,.6,0]},{src:'sine',f:[3200,4400,3400],d:.07,env:[0,1,.6,0],at:.11},{src:'sine',f:[2900,4000,3200],d:.07,env:[0,1,.6,0],at:.22}],
+ [Object.assign({at:0},TCHK),Object.assign({at:.13},TCHK),Object.assign({at:.26},TCHK),{src:'tri',f:[380,180],d:.12,at:.42,env:[0,1,.4,0],v:.9}],
+ [YIP,again(YIP,.2,1.08),again(YIP,.4,.95)],
+ [CLUCK,again(CLUCK,.16,1.05),again(CLUCK,.32,.97),{src:'saw',f:[600,1100,800],d:.25,at:.5,am:[45,35,.5],fm:[[[1300,1800,1400],3,3],[[2800,3000],4,1.5]],env:[0,1,.9,.5,0],n:.1}],
+ [{src:'none',n:1,nf:[[5000,6500,5500],.9],d:.9,am:[30,30,.25],env:[0,.6,1,1,.7,0],v:.4}]];
+const LOUD=[2.0,1.15,0.8,0.93,4.6,0.73,1.67,1.01,1.23,0.76,2.42,1.56,1.08,0.86,0.91,0.92,1.05,0.79,1.26,2.11];
 const play=(list,vol)=>{const a=audio();if(!a)return;const g=a.createGain();g.gain.value=vol||1;g.connect(master);for(const o of list)note(a,g,a.currentTime+.02,o)};
-const sfx={tick:()=>play([{src:'sine',f:[880,760],d:.05,v:.12,env:[0,1,0]}]),voice:a=>play(VOICES[a],LOUD[a]),
+const sfx={oops:()=>play([{src:'saw',f:[260,150],d:.22,fm:[[[700,450],2,2]],v:.5}]),tick:()=>play([{src:'sine',f:[880,760],d:.05,v:.12,env:[0,1,0]}]),voice:a=>play(VOICES[a],LOUD[a]),
   lose:()=>play([{src:'saw',f:[300,180,90],d:.5,fm:[[[700,400],2,2]],v:.6},{src:'square',f:[310,170,80],d:.5,fm:[[[900,500],2,1]],v:.3}]),
   win:()=>play([523,659,784,1047,1319].map((f,i)=>({src:'tri',f:[f,f],d:.3,v:.3,env:[0,1,.6,0],at:i*.11})))};
 
 /* --- analytics: game events go on the data layer; they are only sent anywhere if a Tag Manager container is on the page --- */
 function track(ev,p){try{(window.dataLayer=window.dataLayer||[]).push(Object.assign({event:ev},p))}catch(e){}}
-const gameInfo=()=>({level:TIERS[S.tier].id,puzzle_number:S.seed});
+const gameInfo=()=>({level:TIERS[S.tier].id,grid_size:N,puzzle_number:S.seed});
 
 /* --- play log: what the player did and when, kept on this device for tuning difficulty --- */
 if(!Array.isArray(store.logs))store.logs=[];
 let G=null,Gin=false,lastTapEv=null;
 function log(){if(!G)return null;if(!Gin){Gin=true;store.logs.push(G);while(store.logs.length>20)store.logs.shift()}
   const e=[Math.round(elapsed()*10)/10].concat([].slice.call(arguments));if(G.ev.length<800)G.ev.push(e);save();return e}
-function logEnd(how){if(G&&G.ev.length&&!G.end){G.end=how;G.secs=Math.round(elapsed());G.found=S.found;save()}G=null}
-function logStart(){Gin=false;G={puzzle:S.seed,level:TIERS[S.tier].id,steps:S.lv||null,at:new Date().toISOString(),ev:[]}}
+function logEnd(how){if(G&&G.ev.length&&!G.end){G.end=how;G.lives=S.lives;G.secs=Math.round(elapsed());G.found=S.found;save()}G=null}
+function logStart(){Gin=false;G={puzzle:S.seed,level:TIERS[S.tier].id,size:N,steps:S.lv||null,at:new Date().toISOString(),ev:[]}}
 function nextLevel(){try{const cand=new Uint8Array(NN),cats=[];for(let i=0;i<NN;i++){cand[i]=S.marks[i]===1?0:1;if(S.cats[i])cats.push(i)}
   const st=solve(S.reg,{nt:true,cand,cats,first:true}).step;return st?st.lvl:0}catch(e){return 0}}
 function forced(i){const left=u=>{let k=0;for(let j=0;j<NN;j++)if(inUnit(j,u)&&j!==i&&!S.marks[j]&&!S.cats[j])k++;return k};
   return left((i/N)|0)===0||left(N+i%N)===0||left(2*N+S.reg[i])===0?1:0}
 function logText(){return JSON.stringify({app:'ZooDoku',v:1,screen:[innerWidth,innerHeight],
-  key:'ev rows are [seconds, type, ...]. x: [1 mark / 0 clear, tiles, of which on an animal]. find: [tile, animal, 1 if it was the last open tile in its row/column/colour, easiest logic level available (1-5, 0 unknown)]. miss: [tile, level]. hint: [level or kind]. steps = deductions the designer needed per level 1-5.',
+  key:'ev rows are [seconds, type, ...]. x: [1 mark / 0 clear, tiles, of which on an animal]. find: [tile, animal, 1 if it was the last open tile in its row/column/colour, easiest logic level available (1-5, 0 unknown)]. miss: [tile, level, lives left]. hint: [level or kind]. steps = deductions the designer needed per level 1-5.',
   games:store.logs})}
 
 /* --- game state --- */
@@ -404,7 +460,8 @@ function elapsed(){return S?S.elapsed+(S.t0?(performance.now()-S.t0)/1000:0):0}
 function say(t,big){statusEl.textContent=t;statusEl.classList.toggle('big',!!big)}
 function hashFor(p){return '#'+TIERS[p.tier].id+'-'+p.seed}
 function parseHash(){const m=/^#([a-z]+)-(\d{1,7})(-free)?$/.exec(location.hash||'');if(!m)return null;const t=TIERS.findIndex(x=>x.id===m[1]);return t<0?null:{tier:t,seed:+m[2],nt:true}}
-function hud(){if(!S)return;$('found').textContent=S.found;$('time').textContent=fmt(elapsed());$('num').textContent='No. '+S.seed;
+function hud(){if(!S)return;$('found').textContent=S.found;$('of').textContent=N;$('time').textContent=fmt(elapsed());$('num').textContent='#'+S.seed;
+  const lv=$('lives');lv.setAttribute('aria-label',S.lives+(S.lives===1?' life':' lives')+' left');[...lv.children].forEach((h,k)=>h.classList.toggle('gone',k>=S.lives));
   [...$('tiers').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===S.tier));
   $('bNew').classList.toggle('primary',S.won);$('bRestart').classList.toggle('primary',S.lost)}
 setInterval(()=>{if(S&&S.t0)$('time').textContent=fmt(elapsed())},500);
@@ -417,25 +474,27 @@ function build(p,restore){
   while(board.children.length)board.remove(board.children[0]);while(fx.children.length)fx.remove(fx.children[0]);
   tiles=[];rings=[];confetti=[];
   const rng=mulberry32(p.seed+99),hs=PAL.map(()=>.3);
-  S={seed:p.seed,tier:p.tier,nt:p.nt,reg:p.reg,sol:p.sol,marks:new Uint8Array(NN),cats:new Uint8Array(NN),zoo:[],lv:p.lv,found:0,won:false,lost:false,elapsed:0,t0:0};
-  S.zoo=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=(rng()*(i+1))|0;[S.zoo[i],S.zoo[j]]=[S.zoo[j],S.zoo[i]]}
+  S={seed:p.seed,tier:p.tier,nt:p.nt,reg:p.reg,sol:p.sol,marks:new Uint8Array(NN),cats:new Uint8Array(NN),zoo:[],lv:p.lv,miss:new Uint8Array(NN),lives:3,found:0,won:false,lost:false,elapsed:0,t0:0};
+  S.zoo=[...Array(ZOO.length).keys()];for(let i=ZOO.length-1;i>0;i--){const j=(rng()*(i+1))|0;[S.zoo[i],S.zoo[j]]=[S.zoo[j],S.zoo[i]]}
+  const H=(N-1)/2;
   for(let i=0;i<NN;i++){const g=p.reg[i],r=(i/N)|0,c=i%N,s=sideM[g];
-    const t=new THREE.Mesh(boxG,[s,s,topM[g],s,s,s]);t.position.set(c-5,reduce?hs[g]:hs[g]-5,r-5);
+    const t=new THREE.Mesh(boxG,[s,s,topM[g],s,s,s]);t.position.set(c-H,reduce?hs[g]:hs[g]-5,r-H);
     const mk=new THREE.Mesh(planeG,xMat);mk.scale.setScalar(.72);mk.position.y=.015;mk.visible=false;mk.renderOrder=2;t.add(mk);
     t.userData={i,h:hs[g],lift:0,delay:reduce?0:(r+c)*.028,mark:mk,cat:null};board.add(t);tiles.push(t)}
   const ws=[],wall=(x,z,w,d)=>ws.push([x,z,w,d]);
   for(let i=0;i<NN;i++){const r=(i/N)|0,c=i%N;
-    if(c<N-1&&p.reg[i]!==p.reg[i+1])wall(c-4.5,r-5,.1,1.1);if(r<N-1&&p.reg[i]!==p.reg[i+N])wall(c-5,r-4.5,1.1,.1)}
-  wall(-5.52,0,.14,11.18);wall(5.52,0,.14,11.18);wall(0,-5.52,11.18,.14);wall(0,5.52,11.18,.14);
-  for(const q of[[-5.56,0,.14,11.2],[5.56,0,.14,11.2],[0,-5.56,11.2,.14],[0,5.56,11.2,.14]]){const m=new THREE.Mesh(cube,woodM);m.scale.set(q[2],.1,q[3]);m.position.set(q[0],.33,q[1]);board.add(m)}
-  for(const x of[-5.56,5.56])for(const z of[-5.56,5.56]){const m=new THREE.Mesh(postG,postM);m.position.set(x,.38,z);board.add(m)}
+    if(c<N-1&&p.reg[i]!==p.reg[i+1])wall(c-H+.5,r-H,.1,1.1);if(r<N-1&&p.reg[i]!==p.reg[i+N])wall(c-H,r-H+.5,1.1,.1)}
+  const E=N/2+.02,F=N/2+.06;wall(-E,0,.14,N+.18);wall(E,0,.14,N+.18);wall(0,-E,N+.18,.14);wall(0,E,N+.18,.14);
+  for(const q of[[-F,0,.14,N+.2],[F,0,.14,N+.2],[0,-F,N+.2,.14],[0,F,N+.2,.14]]){const m=new THREE.Mesh(cube,woodM);m.scale.set(q[2],.1,q[3]);m.position.set(q[0],.33,q[1]);board.add(m)}
+  for(const x of[-F,F])for(const z of[-F,F]){const m=new THREE.Mesh(postG,postM);m.position.set(x,.38,z);board.add(m)}
   const wm=new THREE.InstancedMesh(wallG,wallM,ws.length),o=new THREE.Object3D();ws.forEach((a,k)=>{o.position.set(a[0],.3,a[1]);o.scale.set(a[2],1,a[3]);o.updateMatrix();wm.setMatrixAt(k,o.matrix)});board.add(wm);
   if(restore&&restore.seed===p.seed&&restore.tier===p.tier&&restore.cats){
-    restore.cats.forEach((v,i)=>{if(v&&p.sol[i])reveal(i,true)});restore.marks.forEach((v,i)=>{if(v&&!S.cats[i])setMark(i,v)});S.elapsed=restore.elapsed||0}
+    restore.cats.forEach((v,i)=>{if(v&&p.sol[i])reveal(i,true)});restore.marks.forEach((v,i)=>{if(v&&!S.cats[i])setMark(i,v)});S.elapsed=restore.elapsed||0;
+    if(restore.miss){S.lives=restore.lives||3;restore.miss.forEach((v,i)=>{if(v&&!p.sol[i]){S.miss[i]=1;setMark(i,1);tiles[i].userData.mark.material=xBadMat}})}}
   if(!restore)track('puzzle_start',gameInfo());logStart();busy=false;$('loading').hidden=true;say(HELP);hud();fit();
   try{if(location.hash!==hashFor(S))location.hash=hashFor(S)}catch(e){}
 }
-function newGame(seed,tier,nt,restore){nt=true;const tok=++genToken;busy=true;$('loading').hidden=false;
+function newGame(seed,tier,nt,restore){nt=true;const tok=++genToken;busy=true;$('loading').hidden=false;$('loadsub').textContent='Hiding '+TIERS[tier].n+' animals and checking it solves by pure logic';
   store.tier=tier;save();
   const g=new Gen(seed,tier,nt);
   (function run(){if(tok!==genToken)return;const end=performance.now()+14;let r=null;
@@ -444,9 +503,12 @@ function newGame(seed,tier,nt,restore){nt=true;const tok=++genToken;busy=true;$(
 const rndSeed=()=>1+((Math.random()*99999)|0);
 
 function reveal(i,silent){const lvl=silent?0:nextLevel(),was=silent?0:forced(i);
-  if(!S.sol[i]){log('miss',i,lvl);S.lost=true;if(S.t0){S.elapsed=elapsed();S.t0=0}
+  if(!S.sol[i]&&S.lives>1){S.lives--;S.miss[i]=1;setMark(i,1);tiles[i].userData.mark.material=xBadMat;tiles[i].position.y-=.3;shake=reduce?0:.22;
+    log('miss',i,lvl,S.lives);track('life_lost',Object.assign(gameInfo(),{lives_left:S.lives}));sfx.oops();
+    say('Nothing there. '+(S.lives===1?'Last life!':S.lives+' lives left.'),true);hud();return}
+  if(!S.sol[i]){S.lives=0;log('miss',i,lvl,0);S.lost=true;if(S.t0){S.elapsed=elapsed();S.t0=0}
     const t=tiles[i];t.material=[holeM,holeM,holeM,holeM,holeM,holeM];t.userData.lift=-.35;t.userData.mark.visible=false;shake=reduce?0:.5;
-    sfx.lose();say('That spot is empty. Game over.',true);hud();track('puzzle_end',Object.assign(gameInfo(),{result:'lost',animals_found:S.found,seconds:Math.round(S.elapsed),hints:S.hints||0}));logEnd('lost');return}
+    sfx.lose();say('Nothing there, and no lives left. Game over.',true);hud();track('puzzle_end',Object.assign(gameInfo(),{result:'lost',animals_found:S.found,seconds:Math.round(S.elapsed),hints:S.hints||0}));logEnd('lost');return}
   S.cats[i]=1;S.found++;setMark(i,0);
   const kind=S.zoo[(i/N)|0],cat=makeAnimal(kind);if(silent)cat.userData.age=9;tiles[i].add(cat);tiles[i].userData.cat=cat;
   const r=(i/N)|0,c=i%N;
@@ -457,12 +519,12 @@ function reveal(i,silent){const lvl=silent?0:nextLevel(),was=silent?0:forced(i);
   if(!reduce)for(let j=0;j<NN;j++)if(!S.cats[j]&&!S.marks[j])tiles[j].userData.hop=-.12-Math.hypot(((j/N)|0)-r,j%N-c)*.045;
   sfx.voice(kind);
   if(S.found===N){S.won=true;S.elapsed=elapsed();S.t0=0;setTimeout(sfx.win,350);
-    say('Zoo complete! All 11 found in '+fmt(S.elapsed)+'.',true);if(!reduce)burst();track('puzzle_end',Object.assign(gameInfo(),{result:'won',animals_found:N,seconds:Math.round(S.elapsed),hints:S.hints||0}));logEnd('won')}
-  else say('You found the '+NAMES[kind]+'. '+S.found+' of 11.');
+    say('Zoo complete! All '+N+' found in '+fmt(S.elapsed)+'.',true);if(!reduce)burst();track('puzzle_end',Object.assign(gameInfo(),{result:'won',lives_left:S.lives,animals_found:N,seconds:Math.round(S.elapsed),hints:S.hints||0}));logEnd('won')}
+  else say('You found the '+NAMES[kind]+'. '+S.found+' of '+N+'.');
   hud()}
 function burst(){const g=new THREE.PlaneGeometry(.22,.14);
   for(let k=0;k<110;k++){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:PAL[k%PAL.length],side:THREE.DoubleSide}));
-    m.position.set((Math.random()-.5)*12,5+Math.random()*7,(Math.random()-.5)*12);m.userData={vy:1.5+Math.random()*2.5,rx:Math.random()*6,rz:Math.random()*6};fx.add(m);confetti.push(m)}}
+    m.position.set((Math.random()-.5)*(N+1),5+Math.random()*7,(Math.random()-.5)*(N+1));m.userData={vy:1.5+Math.random()*2.5,rx:Math.random()*6,rz:Math.random()*6};fx.add(m);confetti.push(m)}}
 
 /* --- hint: ask the designer's own solver for the next step --- */
 const lineName=(ax,a,b)=>(ax?'column':'row')+(a===b?' '+(a+1):'s '+(a+1)+' to '+(b+1));
@@ -490,12 +552,12 @@ function hint(){if(!S||busy||S.won||S.lost)return;clearHint();S.hints=(S.hints||
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let drag=null,lastTap={i:-1,t:0};
 function pick(e){const b=canvas.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ptr,camera);
   const h=ray.intersectObjects(tiles,false)[0];if(!h)return -1;let o=h.object;while(o&&o.userData.i===undefined)o=o.parent;return o?o.userData.i:-1}
-function paint(i){if(S.cats[i])return;if((S.marks[i]?1:0)!==drag.mode){setMark(i,drag.mode);drag.n++;if(drag.mode&&S.sol[i])drag.bad++;tiles[i].position.y-=.1;sfx.tick()}}
+function paint(i){if(S.cats[i]||S.miss[i])return;if((S.marks[i]?1:0)!==drag.mode){setMark(i,drag.mode);drag.n++;if(drag.mode&&S.sol[i])drag.bad++;tiles[i].position.y-=.1;sfx.tick()}}
 canvas.addEventListener('pointerdown',e=>{if(!S||busy||S.won||S.lost)return;const i=pick(e);if(i<0)return;
   try{canvas.setPointerCapture(e.pointerId)}catch(x){}
   if(!S.t0)S.t0=performance.now();clearHint();if(statusEl.textContent!==HELP&&!S.found)say(HELP);
-  if(lastTap.i===i&&e.timeStamp-lastTap.t<350&&!S.cats[i]){if(G&&lastTapEv&&G.ev[G.ev.length-1]===lastTapEv)G.ev.pop();drag={dbl:true,i};return}
-  if(S.cats[i]){drag=null;return}
+  if(lastTap.i===i&&e.timeStamp-lastTap.t<350&&!S.cats[i]&&!S.miss[i]){if(G&&lastTapEv&&G.ev[G.ev.length-1]===lastTapEv)G.ev.pop();drag={dbl:true,i};return}
+  if(S.cats[i]||S.miss[i]){drag=null;return}
   drag={mode:S.marks[i]?0:1,last:i,start:i,moved:false,n:0,bad:0};paint(i)});
 canvas.addEventListener('pointermove',e=>{if(!drag||drag.dbl)return;const i=pick(e);if(i<0||i===drag.last)return;
   const r0=(drag.last/N)|0,c0=drag.last%N,r1=(i/N)|0,c1=i%N,n=Math.max(Math.abs(r1-r0),Math.abs(c1-c0));
@@ -513,7 +575,7 @@ $('bHint').onclick=hint;
 $('bNew').onclick=()=>newGame(rndSeed(),S?S.tier:1,S?S.nt:true);
 $('bRestart').onclick=()=>{if(S&&!busy){logEnd('restart');build({seed:S.seed,tier:S.tier,nt:S.nt,reg:S.reg,sol:S.sol,lv:S.lv})}};
 function logInfo(){const n=store.logs.length;$('logInfo').textContent=n?n+(n===1?' game':' games')+' recorded on this device (the last 20 are kept). Copy the log and paste it to whoever is tuning the puzzles.':'No games recorded yet. Play a few, then copy the log from here.'}
-$('bHelp').onclick=()=>{$('howto').open=!store.seen;$('optSound').checked=store.sound!==false;$('logOut').hidden=true;logInfo();$('help').hidden=false};
+$('bHelp').onclick=()=>{$('howto').open=!store.seen;$('logBox').open=false;$('optSound').checked=store.sound!==false;$('logOut').hidden=true;logInfo();$('help').hidden=false};
 $('bClose').onclick=()=>{$('help').hidden=true};
 $('bCopy').onclick=()=>{const t=logText(),b=$('bCopy'),done=m=>{b.textContent=m;setTimeout(()=>{b.textContent='Copy log'},2200)};
   const manual=()=>{const o=$('logOut');o.value=t;o.hidden=false;o.focus();o.select();try{o.setSelectionRange(0,t.length)}catch(e){}done('Select all, then copy')};
@@ -524,7 +586,7 @@ $('bLink').onclick=()=>{const b=$('bLink'),done=m=>{b.textContent=m;setTimeout((
   track('share',{method:'copy_link'});
   try{navigator.clipboard.writeText(SHARE).then(()=>done('Copied'),manual)}catch(e){manual()}};
 $('bShare').hidden=!navigator.share;
-$('bShare').onclick=()=>{track('share',{method:'share_sheet'});try{navigator.share({title:'ZooDoku',text:'Find the 11 hidden animals. A logic puzzle with no guessing.',url:SHARE}).catch(e=>{if(!e||e.name!=='AbortError')$('bLink').onclick()})}catch(e){$('bLink').onclick()}};
+$('bShare').onclick=()=>{track('share',{method:'share_sheet'});try{navigator.share({title:'ZooDoku',text:'Find the hidden animals. A logic puzzle with no guessing.',url:SHARE}).catch(e=>{if(!e||e.name!=='AbortError')$('bLink').onclick()})}catch(e){$('bLink').onclick()}};
 let clearArm=0;$('bClear').onclick=()=>{const b=$('bClear');if(Date.now()-clearArm<3000){store.logs=[];if(G&&G.ev.length)G.ev=[];save();clearArm=0;b.textContent='Clear log';$('logOut').hidden=true;logInfo()}
   else{clearArm=Date.now();b.textContent='Tap again to clear';setTimeout(()=>{if(clearArm){clearArm=0;b.textContent='Clear log'}},3000)}};
 $('optSound').onchange=e=>{store.sound=e.target.checked;save();if(store.sound){unlock();sfx.voice(S?S.zoo[0]:3)}};
@@ -546,8 +608,8 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   renderer.render(scene,camera)}
 
 /* test hook: state + screen position of a cell */
-window.zoodoku={audio:()=>ac?ac.state:'none',rms:(a,raw)=>{const run=hp=>{const c=new OfflineAudioContext(1,44100*2,44100),g=c.createGain();g.gain.value=LOUD[a];let out=g;if(hp){const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=350;g.connect(f);out=f}out.connect(c.destination);for(const o of VOICES[a])note(c,g,0,o);return c.startRendering().then(b=>b.getChannelData(0))};
-  const r=d=>{let q=0;for(const x of d)q+=x*x;return Math.sqrt(q/d.length)};return Promise.all([run(0),run(1)]).then(z=>{let p=0;for(const x of z[0])p=Math.max(p,Math.abs(x));return raw?Array.from(z[0].filter((x,i)=>i%2===0)).map(x=>+x.toFixed(4)):[+r(z[0]).toFixed(3),+p.toFixed(2),+(r(z[1])/r(z[0])).toFixed(2)]})},state:()=>S,xy:i=>{const v=new THREE.Vector3((i%N)-5,tiles[i].userData.h,((i/N)|0)-5).project(camera),b=canvas.getBoundingClientRect();return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]}};
+window.zoodoku={show:ids=>ids.forEach((a,k)=>{const t=tiles[(1+2*((k/3)|0))*N+1+2*(k%3)],c=makeAnimal(a);c.userData.age=9;t.add(c);t.userData.cat=c}),n:()=>N,audio:()=>ac?ac.state:'none',rms:(a,raw)=>{const run=hp=>{const c=new OfflineAudioContext(1,44100*2,44100),g=c.createGain();g.gain.value=LOUD[a];let out=g;if(hp){const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=350;g.connect(f);out=f}out.connect(c.destination);for(const o of VOICES[a])note(c,g,0,o);return c.startRendering().then(b=>b.getChannelData(0))};
+  const r=d=>{let q=0;for(const x of d)q+=x*x;return Math.sqrt(q/d.length)};return Promise.all([run(0),run(1)]).then(z=>{let p=0;for(const x of z[0])p=Math.max(p,Math.abs(x));return raw?Array.from(z[0].filter((x,i)=>i%2===0)).map(x=>+x.toFixed(4)):[+r(z[0]).toFixed(3),+p.toFixed(2),+(r(z[1])/r(z[0])).toFixed(2)]})},state:()=>S,xy:i=>{const v=new THREE.Vector3((i%N)-(N-1)/2,tiles[i].userData.h,((i/N)|0)-(N-1)/2).project(camera),b=canvas.getBoundingClientRect();return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]}};
 /* --- boot --- */
 function start(data){const h=parseHash();
   if(data&&data.seed)newGame(data.seed,data.tier,data.nt,data);
@@ -555,7 +617,7 @@ function start(data){const h=parseHash();
   else newGame(rndSeed(),store.tier===undefined?1:store.tier,store.nt!==false);
   if(!store.seen){$('bHelp').onclick();store.seen=1;save()}}
 const hot=window.claude&&window.claude.hot;
-if(hot&&hot.snapshot)hot.snapshot(()=>S?{seed:S.seed,tier:S.tier,nt:S.nt,marks:Array.from(S.marks),cats:Array.from(S.cats),elapsed:elapsed()}:{});
+if(hot&&hot.snapshot)hot.snapshot(()=>S?{seed:S.seed,tier:S.tier,nt:S.nt,marks:Array.from(S.marks),cats:Array.from(S.cats),miss:Array.from(S.miss),lives:S.lives,elapsed:elapsed()}:{});
 fit();requestAnimationFrame(frame);
 if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
 })();
