@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZooDoku">
+<meta name="theme-color" content="#cfe3b4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13231a" media="(prefers-color-scheme: dark)">
+<style>:root{color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>ZooDoku</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700&display=swap">
+<style>
+/* Layout: one-screen game. A wooden zoo sign for a header, a full-bleed board (the enclosures) that takes all spare height, a thumb-reach action row. */
+:root{
+  --bg:#cfe3b4; --bg2:#eef3d6; --ink:#33240f; --muted:#5f5238; --panel:#fff9e9; --line:#cdb98a; --accent:#2e8b4a; --on-accent:#ffffff; --veil:rgba(207,227,180,.88);
+  --wood:#8b5a2b; --wood2:#a9733d; --wood-ink:#fff4d6; --sun:#ffd34d; --print:rgba(60,90,30,.11);
+  --display:"Fredoka","Nunito","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#13231a;--bg2:#1f3a29;--ink:#f5efd9;--muted:#b9b596;--panel:#263a2b;--line:#48614a;--accent:#63c574;--on-accent:#0e2412;--veil:rgba(19,35,26,.9);--wood:#6f4722;--wood2:#8a5c30;--wood-ink:#fff4d6;--sun:#ffd34d;--print:rgba(170,210,140,.07);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#13231a;--bg2:#1f3a29;--ink:#f5efd9;--muted:#b9b596;--panel:#263a2b;--line:#48614a;--accent:#63c574;--on-accent:#0e2412;--veil:rgba(19,35,26,.9);--wood:#6f4722;--wood2:#8a5c30;--wood-ink:#fff4d6;--sun:#ffd34d;--print:rgba(170,210,140,.07);color-scheme:dark}
+html,body{height:100%}
+body{background:radial-gradient(120% 80% at 50% 45%,var(--bg2),var(--bg));color:var(--ink);font:500 15px/1.4 var(--body);display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#deco{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--print);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg transform='rotate(-22 34 36)'%3E%3Cellipse cx='34' cy='44' rx='10' ry='8'/%3E%3Ccircle cx='22' cy='32' r='4'/%3E%3Ccircle cx='30' cy='26' r='4.2'/%3E%3Ccircle cx='39' cy='26' r='4.2'/%3E%3Ccircle cx='46' cy='32' r='4'/%3E%3C/g%3E%3Cg transform='translate(72 70) rotate(18 34 36)'%3E%3Cellipse cx='34' cy='44' rx='10' ry='8'/%3E%3Ccircle cx='22' cy='32' r='4'/%3E%3Ccircle cx='30' cy='26' r='4.2'/%3E%3Ccircle cx='39' cy='26' r='4.2'/%3E%3Ccircle cx='46' cy='32' r='4'/%3E%3C/g%3E%3C/svg%3E") 0 0/150px 150px;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg transform='rotate(-22 34 36)'%3E%3Cellipse cx='34' cy='44' rx='10' ry='8'/%3E%3Ccircle cx='22' cy='32' r='4'/%3E%3Ccircle cx='30' cy='26' r='4.2'/%3E%3Ccircle cx='39' cy='26' r='4.2'/%3E%3Ccircle cx='46' cy='32' r='4'/%3E%3C/g%3E%3Cg transform='translate(72 70) rotate(18 34 36)'%3E%3Cellipse cx='34' cy='44' rx='10' ry='8'/%3E%3Ccircle cx='22' cy='32' r='4'/%3E%3Ccircle cx='30' cy='26' r='4.2'/%3E%3Ccircle cx='39' cy='26' r='4.2'/%3E%3Ccircle cx='46' cy='32' r='4'/%3E%3C/g%3E%3C/svg%3E") 0 0/150px 150px}
+header,main,#status,footer{position:relative;z-index:1}
+.in{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:720px;margin:0 auto;width:100%;box-sizing:border-box}
+header .in{padding-block:10px 4px;display:flex;flex-direction:column;gap:9px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap}
+h1{font:600 clamp(19px,5.6vw,25px)/1 var(--display);margin:0;letter-spacing:.02em;color:var(--wood-ink);background:linear-gradient(var(--wood2),var(--wood));padding:7px 16px 8px;border-radius:7px;transform:rotate(-2deg);box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.18),0 2px 0 rgba(0,0,0,.18);position:relative}
+h1::before,h1::after{content:"";position:absolute;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--wood-ink);opacity:.55}
+h1::before{left:6px}h1::after{right:6px}
+h1 span{color:var(--sun)}
+.stats{display:flex;gap:10px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums;font-size:clamp(12px,3.5vw,15px)}
+.stats b{color:var(--ink);font-weight:700}
+.tiers{display:flex;gap:6px}
+.tiers button{flex:1;min-width:0;padding:7px 4px 6px;font-size:13px}
+button{font:700 14px/1.1 var(--body);color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-bottom-width:3.5px;border-radius:11px;padding:10px 10px 9px;cursor:pointer;touch-action:manipulation}
+button:active{border-bottom-width:1.5px;transform:translateY(2px)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"],button.primary{background:var(--accent);border-color:var(--accent);border-bottom-color:rgba(0,0,0,.28);color:var(--on-accent)}
+main{flex:1;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--veil);font:600 20px var(--display);text-align:center;padding:24px}
+#loading small{display:block;font:500 14px var(--body);color:var(--muted);margin-top:6px}
+#status{margin:0;min-height:2.8em;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance;color:var(--muted);font-weight:700;padding-block:4px}
+#status.big{color:var(--ink);font:600 18px/1.25 var(--display)}
+footer .in{padding-block:4px 12px;display:flex;gap:8px}
+footer button{flex:1;min-width:0}
+#help{position:fixed;inset:0;background:var(--veil);display:flex;padding:16px;z-index:5;overflow:auto;-webkit-user-select:text;user-select:text;box-sizing:border-box}
+.card{background:var(--panel);border:1.5px solid var(--line);border-bottom-width:4px;border-radius:16px;padding:18px;max-width:420px;width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:11px;margin:auto}
+.card h2{font:600 22px/1.1 var(--display);margin:0}
+.card h3{font:600 15px/1.1 var(--display);margin:6px 0 0;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
+.card summary{font:600 15px/1.1 var(--display);color:var(--accent);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;padding:6px 0}
+.card details ul{margin-top:6px}
+.card ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:5px}
+.card label{display:flex;gap:12px;align-items:center;font-weight:700;border:1.5px solid var(--line);border-radius:11px;padding:10px 12px;cursor:pointer}
+.card label small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.card input{width:22px;height:22px;accent-color:var(--accent);flex:none;margin:0}
+.card p{margin:0;color:var(--muted)}
+.btns{display:flex;gap:8px}.btns button{flex:1;min-width:0}
+.card textarea{font:12px/1.3 ui-monospace,Menlo,monospace;width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:8px;background:var(--bg2);color:var(--ink);padding:8px;resize:none}
+@media (max-height:620px){header .in{padding-block:6px 2px;gap:6px}h1{padding:5px 14px 6px}.tiers button{padding:5px 4px 4px}#status{min-height:2.5em;font-size:13px;padding-block:2px}#status.big{font-size:16px}footer .in{padding-block:2px 8px}footer button{padding:8px 8px 7px}}
+</style>
+</head>
+<body>
+<div id="deco"></div>
+<header><div class="in">
+  <div class="row"><h1>Zoo<span>Doku</span></h1>
+    <div class="stats"><span><b id="found">0</b>/11 found</span><span id="time">0:00</span><span id="num"></span></div></div>
+  <div class="tiers" id="tiers" role="group" aria-label="Difficulty"></div>
+</div></header>
+<main id="stage"><canvas id="c" aria-label="ZooDoku board"></canvas>
+  <div id="loading">Designing a puzzle…<small id="loadsub">Hiding 11 animals and checking it solves by pure logic</small></div></main>
+<p id="status" class="in" aria-live="polite">Tap to mark ✕. Double-tap to reveal an animal. Drag to mark several.</p>
+<footer><div class="in">
+  <button id="bHint" type="button">Hint</button><button id="bRestart" type="button">Restart</button>
+  <button id="bNew" type="button">New</button><button id="bHelp" type="button">Settings</button>
+</div></footer>
+<div id="help" hidden><div class="card" role="dialog" aria-labelledby="helpT">
+  <h2 id="helpT">Settings</h2>
+  <label for="optSound"><input type="checkbox" id="optSound"><span>Sound<small>Each animal makes its noise when you find it</small></span></label>
+  <details id="howto"><summary>How to play</summary>
+  <ul><li>Find 11 animals: exactly one in every row, every column and every colour.</li>
+    <li>Animals never sit next to each other, not even diagonally.</li>
+    <li><b>Tap</b> a tile to mark it ✕ (no animal). Tap again to clear.</li>
+    <li><b>Drag</b> across tiles to mark many at once.</li>
+    <li><b>Double-tap</b> to reveal an animal; its row, column, colour and neighbours get ✕ for you. If the tile is empty, the game is over.</li>
+    <li>Every puzzle has one answer and never needs a guess. Hint shows the next logical step.</li></ul></details>
+  <h3>Play log</h3>
+  <p id="logInfo">No games recorded yet.</p>
+  <div class="btns"><button id="bCopy" type="button">Copy log</button><button id="bClear" type="button">Clear log</button></div>
+  <textarea id="logOut" rows="4" readonly hidden aria-label="Play log text"></textarea>
+  <button id="bClose" type="button" class="primary">Play</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ---------- puzzle core: solver + level designer (no DOM) ---------- */
+const N=11, NN=N*N;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const NB8=[], NB4=[];
+for(let i=0;i<NN;i++){const r=(i/N)|0,c=i%N,a=[],b=[];
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=c+dc;if(rr<0||cc<0||rr>=N||cc>=N)continue;a.push(rr*N+cc);if(!dr||!dc)b.push(rr*N+cc)}
+  NB8.push(a);NB4.push(b)}
+function popcount(m){let k=0;while(m){m&=m-1;k++}return k}
+
+/* Human-style deduction engine. Every rule is sound, so a full solve proves the
+   puzzle has exactly one answer and never needs a guess.
+   L1 last spot in a row/column/colour · L2 a colour locked to one line (or a line to one colour)
+   L3 a spot that would leave some row/column/colour empty · L4 2-3 colours locked in 2-3 lines · L5 4-5 */
+function solve(reg,o){
+  const nt=o.nt,maxL=o.maxLevel||5,first=!!o.first;
+  const cand=new Uint8Array(NN).fill(1),cat=new Uint8Array(NN),units=[];
+  for(let u=0;u<3*N;u++)units.push([]);
+  for(let i=0;i<NN;i++){units[(i/N)|0].push(i);units[N+i%N].push(i);units[2*N+reg[i]].push(i)}
+  const done=new Uint8Array(3*N),lv=[0,0,0,0,0,0];let ncat=0,step=null;
+  function place(i){if(cat[i])return;cat[i]=1;ncat++;
+    for(const u of [(i/N)|0,N+i%N,2*N+reg[i]]){done[u]=1;for(const j of units[u])cand[j]=0}
+    if(nt)for(const j of NB8[i])cand[j]=0;cand[i]=1}
+  if(o.cand)for(let i=0;i<NN;i++)if(!o.cand[i])cand[i]=0;
+  if(o.cats)for(const i of o.cats)place(i);
+  function spans(kmin,kmax,lvl){let any=false;
+    for(let ax=0;ax<2;ax++){
+      const mn=new Int8Array(N).fill(99),mx=new Int8Array(N).fill(-1),lm=new Int32Array(N);
+      for(let i=0;i<NN;i++)if(cand[i]){const p=ax?i%N:(i/N)|0,g=reg[i];if(p<mn[g])mn[g]=p;if(p>mx[g])mx[g]=p;lm[p]|=1<<g}
+      for(let k=kmin;k<=kmax;k++)for(let a=0;a+k<=N;a++){const b=a+k-1;
+        let inside=0,cnt=0,m=0;
+        for(let g=0;g<N;g++)if(mn[g]>=a&&mx[g]<=b){inside|=1<<g;cnt++}
+        for(let p=a;p<=b;p++)m|=lm[p];
+        for(let pass=0;pass<2;pass++){
+          if(pass===0?cnt!==k:popcount(m)!==k)continue;
+          const el=[];
+          for(let i=0;i<NN;i++){if(!cand[i]||cat[i])continue;const p=ax?i%N:(i/N)|0,inS=p>=a&&p<=b,g=reg[i];
+            if(pass===0?(inS&&!(inside>>g&1)):(!inS&&(m>>g&1)))el.push(i)}
+          if(el.length){if(first){step={lvl,kind:pass?'out':'in',ax,a,b,mask:pass?m:inside,elim:el};return true}
+            for(const i of el)cand[i]=0;any=true}
+        }
+      }
+    }
+    return any}
+  function kill(){let any=false;const mark=new Int32Array(NN);let stamp=0;
+    for(let i=0;i<NN;i++){if(!cand[i]||cat[i])continue;stamp++;
+      const mine=[(i/N)|0,N+i%N,2*N+reg[i]];
+      for(const u of mine)for(const j of units[u])mark[j]=stamp;
+      if(nt)for(const j of NB8[i])mark[j]=stamp;
+      for(let u=0;u<3*N;u++){if(done[u]||u===mine[0]||u===mine[1]||u===mine[2])continue;
+        let ok=false;for(const j of units[u])if(cand[j]&&mark[j]!==stamp){ok=true;break}
+        if(!ok){if(first){step={lvl:3,kind:'kill',elim:[i],unit:u};return true}cand[i]=0;any=true;break}}}
+    return any}
+  let bad=false;
+  for(;;){let prog=false;
+    for(let u=0;u<3*N;u++){if(done[u])continue;let k=0,last=-1;for(const j of units[u])if(cand[j]){k++;last=j}
+      if(k===0){bad=true;break}
+      if(k===1){if(first)return{step:{lvl:1,kind:'last',unit:u,cat:last}};place(last);prog=true}}
+    if(bad)break;
+    if(prog){lv[1]++;continue}
+    if(ncat===N)break;
+    if(maxL>=2&&spans(1,1,2)){if(first)return{step};lv[2]++;continue}
+    if(maxL>=3&&kill()){if(first)return{step};lv[3]++;continue}
+    if(maxL>=4&&spans(2,3,4)){if(first)return{step};lv[4]++;continue}
+    if(maxL>=5&&spans(4,5,5)){if(first)return{step};lv[5]++;continue}
+    break}
+  let rem=0;for(let i=0;i<NN;i++)rem+=cand[i];
+  return{solved:!bad&&ncat===N,bad,remaining:rem-ncat,lv,step:null}
+}
+
+const TIERS=[
+  {id:'cub',name:'Cub',max:2,ok:l=>l[2]>=1},
+  {id:'keeper',name:'Keeper',max:3,ok:(l,nt)=>nt?l[3]>=2:(l[3]>=1||l[2]>=5)},
+  {id:'ranger',name:'Ranger',max:4,ok:l=>l[4]>=1&&l[3]+l[4]>=4},
+  {id:'zoologist',name:'Zoologist',max:5,ok:l=>l[4]+l[5]>=3&&l[3]>=2}];
+function hardness(l){return l[2]+3*l[3]+6*l[4]+10*l[5]}
+
+/* Level designer: hide 11 animals, grow colour regions around them, then nudge region
+   borders one cell at a time, keeping only changes that make the board more solvable
+   by pure logic. Once it is fully solvable, keep nudging towards the tier's hardness. */
+class Gen{
+  constructor(seed,tier,nt){this.rng=mulberry32((seed*7919+tier*131+(nt?1:0))|0);this.tier=TIERS[tier];this.nt=nt;this.total=0;this.fallback=null;this.restart()}
+  ri(n){return (this.rng()*n)|0}
+  restart(){const rng=this.rng,nt=this.nt;
+    const cols=new Array(N).fill(-1),used=new Array(N).fill(false);
+    const rec=r=>{if(r===N)return true;const ord=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=(rng()*(i+1))|0;[ord[i],ord[j]]=[ord[j],ord[i]]}
+      for(const c of ord){if(used[c]||(nt&&r>0&&Math.abs(cols[r-1]-c)<=1))continue;cols[r]=c;used[c]=true;if(rec(r+1))return true;used[c]=false}return false};
+    rec(0);
+    const reg=new Int8Array(NN).fill(-1),sol=new Uint8Array(NN),size=new Array(N).fill(1),w=[];
+    const ids=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=(rng()*(i+1))|0;[ids[i],ids[j]]=[ids[j],ids[i]]}
+    for(let r=0;r<N;r++){const i=r*N+cols[r];reg[i]=ids[r];sol[i]=1;w[ids[r]]=0.12+Math.pow(rng(),2.2)}
+    let left=NN-N;
+    while(left>0){let t=rng()*w.reduce((a,b)=>a+b,0),g=0;while(g<N-1&&(t-=w[g])>0)g++;
+      const fr=[];for(let i=0;i<NN;i++)if(reg[i]===g)for(const j of NB4[i])if(reg[j]<0)fr.push(j);
+      if(!fr.length){w[g]=0;if(w.every(x=>x===0))w.fill(1);continue}
+      const x=fr[(rng()*fr.length)|0];reg[x]=g;size[g]++;left--;if(w[g]===0)w[g]=0.3}
+    this.reg=reg;this.sol=sol;this.size=size;this.res=this.eval();this.it=0;this.phase=1}
+  eval(){return solve(this.reg,{nt:this.nt,maxLevel:this.tier.max})}
+  connectedWithout(g,x){const reg=this.reg;let s=-1;for(const j of NB4[x])if(reg[j]===g){s=j;break}if(s<0)return false;
+    const seen=new Uint8Array(NN);seen[s]=1;seen[x]=1;const q=[s];let n=1;
+    while(q.length){const i=q.pop();for(const j of NB4[i])if(!seen[j]&&reg[j]===g){seen[j]=1;n++;q.push(j)}}
+    return n===this.size[g]-1}
+  mutate(){const reg=this.reg,size=this.size;
+    for(let t=0;t<40;t++){const x=this.ri(NN);if(this.sol[x])continue;const g=reg[x];if(size[g]<=2)continue;
+      const nb=NB4[x].filter(j=>reg[j]!==g);if(!nb.length)continue;const h=reg[nb[this.ri(nb.length)]];
+      if(size[h]>=24||!this.connectedWithout(g,x))continue;
+      reg[x]=h;size[g]--;size[h]++;return()=>{reg[x]=g;size[g]++;size[h]--}}
+    return null}
+  out(){return{reg:Array.from(this.reg),sol:Array.from(this.sol),lv:this.res.lv,tries:this.total}}
+  tick(){this.total++;
+    if(this.phase===1&&this.res.solved){this.phase=2;this.it=0}
+    if(this.phase===2){
+      if(this.tier.ok(this.res.lv,this.nt))return this.out();
+      if(!this.fallback||hardness(this.res.lv)>this.fallback.h)this.fallback={h:hardness(this.res.lv),o:this.out()};
+      if(this.total>60000)return this.fallback.o}
+    const undo=this.mutate();if(!undo)return null;const r=this.eval();
+    if(this.phase===1){if(!r.bad&&r.remaining<=this.res.remaining)this.res=r;else undo();if(++this.it>3000)this.restart()}
+    else{if(r.solved&&hardness(r.lv)>=hardness(this.res.lv))this.res=r;else undo();if(++this.it>2500)this.restart()}
+    return null}
+}
+/* ---------- game ---------- */
+(function(){
+const $=id=>document.getElementById(id);
+const stage=$('stage'),canvas=$('c'),statusEl=$('status');
+if(!window.THREE){$('loading').firstChild.textContent='The 3D library did not load.';$('loadsub').textContent='Check your connection and reload.';return}
+let store={};try{store=JSON.parse(localStorage.getItem('zoodoku')||'{}')||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('zoodoku',JSON.stringify(store))}catch(e){}};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PAL=[0xe5484d,0xf58a1f,0xf7d038,0xa3d93a,0x1f9d55,0x35c9d6,0x2f6fde,0x9a55e0,0xf59ac9,0xa8805e,0xe9e5ef];
+const CNAME=['red','orange','yellow','lime','green','cyan','blue','purple','pink','brown','white'];
+const HELP='Tap to mark ✕. Double-tap to reveal an animal. Drag to mark several.';
+let S=null,tiles=[],rings=[],confetti=[],genToken=0,busy=true,shake=0,T=0;
+
+/* --- three.js scene --- */
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(20,1,.1,400);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a7fb0,.6));
+const sun=new THREE.DirectionalLight(0xffffff,.45);sun.position.set(5,12,7);scene.add(sun);
+const board=new THREE.Group(),fx=new THREE.Group();scene.add(board,fx);
+const tgt=new THREE.Vector3(0,.3,-.1),dir=new THREE.Vector3(0,Math.cos(.13),Math.sin(.13)),base=new THREE.Vector3();
+function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  let lo=6,hi=300;const v=new THREE.Vector3();
+  for(let it=0;it<24;it++){const d=(lo+hi)/2;camera.position.copy(tgt).addScaledVector(dir,d);camera.lookAt(tgt);camera.updateMatrixWorld();
+    let ok=true;for(const x of[-5.72,5.72])for(const z of[-6.35,5.72])for(const y of[0,.9]){v.set(x,y,z).project(camera);if(Math.abs(v.x)>.98||Math.abs(v.y)>.97)ok=false}
+    if(ok)hi=d;else lo=d}
+  camera.position.copy(tgt).addScaledVector(dir,hi);camera.lookAt(tgt);base.copy(camera.position)}
+if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);else addEventListener('resize',fit);
+
+function tex(draw){const c=document.createElement('canvas');c.width=c.height=128;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+const topTex=tex(g=>{g.fillStyle='#c4c4c4';g.fillRect(0,0,128,128);g.fillStyle='#fff';const r=18,a=7,b=121;g.beginPath();g.moveTo(a+r,a);g.arcTo(b,a,b,b,r);g.arcTo(b,b,a,b,r);g.arcTo(a,b,a,a,r);g.arcTo(a,a,b,a,r);g.fill()});
+const flat=t=>new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false});
+const xMat=flat(tex(g=>{g.lineCap='round';for(const[c,w]of[['rgba(255,255,255,.75)',26],['rgba(30,22,48,.92)',15]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(38,38);g.lineTo(90,90);g.moveTo(90,38);g.lineTo(38,90);g.stroke()}}));
+const dotMat=flat(tex(g=>{g.fillStyle='rgba(38,28,60,.42)';g.beginPath();g.arc(64,64,11,0,7);g.fill()}));
+const ringMat=flat(tex(g=>{g.strokeStyle='#fff';g.lineWidth=12;g.beginPath();g.arc(64,64,50,0,7);g.stroke();g.strokeStyle='rgba(38,28,60,.9)';g.lineWidth=4;g.beginPath();g.arc(64,64,58,0,7);g.stroke()}));
+const topM=PAL.map(c=>new THREE.MeshLambertMaterial({color:c,map:topTex}));
+const sideM=PAL.map(c=>new THREE.MeshLambertMaterial({color:new THREE.Color(c).multiplyScalar(.62)}));
+const holeM=new THREE.MeshLambertMaterial({color:0x2a2233});
+const boxG=new THREE.BoxGeometry(1,3,1);boxG.translate(0,-1.5,0);
+const wallG=new THREE.BoxGeometry(1,.04,1),wallM=new THREE.MeshBasicMaterial({color:0x2e1c0e}),woodM=new THREE.MeshLambertMaterial({color:0xa9733d}),postM=new THREE.MeshLambertMaterial({color:0x7a4c22}),postG=new THREE.CylinderGeometry(.17,.17,.16,10);
+const planeG=new THREE.PlaneGeometry(1,1);planeG.rotateX(-Math.PI/2);
+const sph=new THREE.SphereGeometry(1,18,12),cone=new THREE.ConeGeometry(1,1,10),cyl=new THREE.CylinderGeometry(1,.8,1,8);cyl.translate(0,.5,0);
+const eyeM=new THREE.MeshBasicMaterial({color:0x1d1826}),noseM=new THREE.MeshLambertMaterial({color:0xf08aa0});
+/* --- the zoo: 11 animal faces built from simple shapes. P = plain part, R = part with a dark outline --- */
+const cube=new THREE.BoxGeometry(1,1,1),smileG=new THREE.TorusGeometry(1,.13,5,14,2.2);smileG.rotateZ(-Math.PI/2-1.1);
+const rimM=new THREE.MeshBasicMaterial({color:0x1d1826}),shineM=new THREE.MeshBasicMaterial({color:0xffffff}),mats={};
+const NAMES=['pig','dog','horse','cat','giraffe','elephant','lion','rabbit','crocodile','monkey','frog'];
+const ZOO=[
+ (P,R,B,E)=>{const c=0xf5a3b5;B(k=>R(cone,0xe88aa2,.14,.2,.08,k*.27,.29,-.01,-k*.5));R(sph,c,.38,.34,.2,0,-.02);
+   P(sph,0xf07f9c,.17,.12,.09,0,-.11,.16);B(k=>P(sph,0x9c3f58,.028,.045,.03,k*.065,-.11,.235));E(.16,.09,.175)},
+ (P,R,B,E)=>{const c=0xdba566,d=0x7a4a2a;R(sph,c,.32,.33,.2,0,.02);B(k=>R(sph,d,.12,.25,.12,k*.36,-.03,.02,k*.25));
+   P(sph,d,.11,.12,.06,.15,.09,.14);P(sph,0xfff1dc,.17,.13,.09,0,-.11,.15);P(sph,0xf2647a,.05,.075,.03,0,-.25,.16);P(sph,eyeM,.06,.045,.04,0,-.07,.225);E(.15,.09,.19)},
+ (P,R,B,E)=>{const c=0xa9683a,d=0x3d2412;B(k=>R(cone,c,.07,.18,.06,k*.13,.36,-.01,-k*.2));R(sph,c,.23,.36,.2,0,-.05);
+   P(sph,d,.11,.11,.08,0,.26,.11);P(sph,0xffffff,.045,.17,.05,0,.02,.165);P(sph,0xe8c9a0,.19,.13,.12,0,-.3,.09);
+   B(k=>P(sph,0x5c3a22,.028,.04,.03,k*.08,-.31,.19));E(.13,.08,.165,.9)},
+ (P,R,B,E)=>{const c=0xf2a03d;B(k=>{R(cone,c,.14,.22,.09,k*.24,.3,0,-k*.42);P(cone,0xf08aa0,.07,.12,.05,k*.235,.29,.05,-k*.42)});R(sph,c,.39,.35,.2,0,0);
+   for(const j of[-1,0,1])P(sph,0xc9741f,.02,.07,.03,j*.075,.25,.12);P(sph,0xfbe3c0,.17,.115,.08,0,-.12,.15);P(sph,0xf08aa0,.04,.03,.03,0,-.07,.215);E(.15,.05,.175)},
+ (P,R,B,E)=>{const c=0xf4c542,d=0xa8651e;R(cube,c,.17,1.02,.1,0,.05,0);
+   [[-.04,-.36],[.04,-.24],[-.035,-.11],[.04,.02],[-.04,.15],[.035,.28],[-.035,.41]].forEach(q=>P(sph,d,.045,.05,.03,q[0],q[1],.05));
+   B(k=>{R(cube,c,.035,.12,.04,k*.08,.95,0);R(sph,d,.045,.045,.04,k*.08,1.02,0);R(sph,c,.09,.045,.05,k*.25,.81,0,k*.3)});
+   R(sph,c,.2,.17,.16,0,.76,.04);P(sph,0xfbe6a8,.13,.085,.08,0,.69,.15);B(k=>P(sph,d,.016,.02,.02,k*.045,.69,.225));E(.1,.8,.165,.75)},
+ (P,R,B,E)=>{const c=0x9fb0c3;B(k=>{R(sph,c,.2,.27,.08,k*.3,.1,-.02);P(sph,0xe8b4c0,.12,.18,.05,k*.32,.09,.03)});R(sph,c,.25,.27,.2,0,.1);
+   R(sph,c,.085,.26,.14,0,-.2,.06);for(const y of[-.2,-.28,-.36])P(cube,0x72839a,.12,.012,.02,0,y,.2-(y+.2)*(y+.2)*1.6);
+   B(k=>P(cone,0xffffff,.035,.14,.04,k*.14,-.17,.12,Math.PI+k*.25));E(.12,.14,.185,.85)},
+ (P,R,B,E)=>{const c=0xf5bd4f,m=0xb5601c;for(let j=0;j<12;j++)R(sph,m,.13,.13,.08,Math.cos(j*.5236)*.31,Math.sin(j*.5236)*.31,-.02);
+   P(sph,m,.34,.34,.08,0,0,-.02);B(k=>{P(sph,c,.075,.075,.08,k*.2,.24,.05);P(sph,0x8a4513,.04,.04,.03,k*.2,.24,.12)});P(sph,c,.27,.26,.2,0,0,0);
+   P(sph,0xfff0d0,.14,.1,.08,0,-.11,.15);P(sph,0x7a3b12,.05,.04,.03,0,-.06,.22);E(.11,.05,.18,.85)},
+ (P,R,B,E)=>{const c=0xf7f3ee;B(k=>{R(sph,c,.085,.24,.08,k*.12,.22,-.01,-k*.12);P(sph,0xf5a9bd,.04,.17,.04,k*.12,.22,.05,-k*.12)});R(sph,c,.29,.26,.2,0,-.17);
+   P(cube,eyeM,.085,.075,.02,0,-.335,.15);P(cube,0xffffff,.065,.06,.02,0,-.33,.165);B(k=>P(sph,0xffffff,.1,.08,.06,k*.07,-.25,.16));
+   P(sph,0xf07f9c,.035,.028,.03,0,-.19,.22);E(.12,-.1,.18,.85)},
+ (P,R,B,E)=>{const c=0x3f9b4b,d=0x2a6e35;B(k=>{[[-.02,.153],[-.12,.169],[-.22,.165],[-.32,.14]].forEach(q=>P(cone,0xffffff,.03,.08,.03,k*(q[1]+.02),q[0],.02,-k*Math.PI/2))});
+   R(sph,c,.17,.3,.14,0,-.15,0);R(sph,c,.27,.2,.18,0,.14,0);
+   B(k=>{R(sph,c,.1,.1,.12,k*.16,.28,.06);P(sph,0xfff7b0,.06,.065,.04,k*.16,.28,.165);P(sph,eyeM,.02,.05,.03,k*.16,.28,.195);
+     P(sph,d,.03,.03,.03,k*.06,-.38,.1);P(sph,d,.035,.035,.03,k*.07,.1,.165);P(sph,d,.03,.03,.03,k*.05,-.08,.125)})},
+ (P,R,B,E)=>{const c=0x8d5a3b,f=0xf1c99b,d=0x5a3620;B(k=>{R(sph,c,.12,.12,.08,k*.35,.03,-.01);P(sph,f,.07,.07,.04,k*.35,.03,.05)});R(sph,c,.32,.31,.2,0,0);
+   B(k=>P(sph,f,.13,.14,.08,k*.1,.05,.14));P(sph,f,.2,.14,.1,0,-.13,.13);B(k=>P(sph,d,.018,.025,.02,k*.03,-.09,.235));
+   P(smileG,d,.09,.07,.12,0,-.11,.225);E(.1,.07,.21,.85)},
+ (P,R,B,E)=>{const c=0x7ed957,d=0x2f6b2a;R(sph,c,.4,.27,.2,0,-.08);
+   B(k=>{R(sph,c,.14,.14,.14,k*.2,.2,.02);P(sph,0xffffff,.1,.1,.06,k*.2,.2,.13);P(sph,eyeM,.05,.06,.03,k*.2,.2,.18);P(sph,shineM,.018,.02,.012,k*.2+.02,.225,.205);
+     P(sph,d,.018,.018,.02,k*.05,-.02,.21);P(sph,0xf79ab0,.05,.035,.02,k*.27,-.1,.15)});P(smileG,d,.24,.17,.25,0,.02,.185)}];
+function makeAnimal(a){const g=new THREE.Group(),face=new THREE.Group();
+  const M=m=>typeof m==='number'?(mats[m]||(mats[m]=new THREE.MeshLambertMaterial({color:m}))):m;
+  const P=(geo,m,sx,sy,sz,x,y,z,rz)=>{const o=new THREE.Mesh(geo,M(m));o.scale.set(sx,sy,sz);o.position.set(x,y,z||0);if(rz)o.rotation.z=rz;face.add(o);return o};
+  const R=(geo,m,sx,sy,sz,x,y,z,rz)=>{P(geo,rimM,sx+.035,sy+.035,sz*.4,x,y,(z||0)-.045,rz);return P(geo,m,sx,sy,sz,x,y,z,rz)};
+  const B=f=>{f(-1);f(1)};
+  const E=(x,y,z,s)=>{s=s||1;B(k=>{P(sph,eyeM,.05*s,.065*s,.03,k*x,y,z);P(sph,shineM,.017*s,.021*s,.012,k*x+.015,y+.025,z+.025)})};
+  ZOO[a](P,R,B,E);face.rotation.x=-1.35;face.position.y=.2;g.add(face);
+  g.userData={age:0,ph:a*1.7,tail:face};return g}
+
+/* --- sound --- */
+let ac=null,master=null,unlocked=false;const noiseBuf=new WeakMap();
+function audio(){if(store.sound===false)return null;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}if(ac.state!=='running')ac.resume();return ac}catch(e){return null}}
+/* iOS only starts audio from a touch, and mutes web audio on the silent switch unless the page asks for a playback session */
+function unlock(){if(store.sound===false)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  const a=audio();if(a&&!unlocked){try{const s=a.createBufferSource();s.buffer=a.createBuffer(1,1,22050);s.connect(a.destination);s.start(0);unlocked=true}catch(e){}}}
+['pointerdown','pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{capture:true,passive:true}));
+/* one synth note: o={w wave,f pitch points,d seconds,v volume,n noise,bp/lp filter Hz,q,vib[rate,Hz],am[rate,depth],at start} */
+function note(ctx,dest,t,o){t+=o.at||0;const d=o.d,env=ctx.createGain(),fl=ctx.createBiquadFilter(),v=o.v===undefined?.5:o.v;
+  fl.type=o.lp?'lowpass':'bandpass';fl.frequency.value=o.lp||o.bp||1200;fl.Q.value=o.q||1.2;
+  env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(1,t+Math.min(.03,d*.3));env.gain.setValueAtTime(1,t+d*.6);env.gain.exponentialRampToValueAtTime(.001,t+d);
+  let out=fl;if(o.am){const am=ctx.createGain(),l=ctx.createOscillator(),lg=ctx.createGain();am.gain.value=1-o.am[1]/2;l.frequency.value=o.am[0];lg.gain.value=o.am[1]/2;l.connect(lg);lg.connect(am.gain);l.start(t);l.stop(t+d+.05);fl.connect(am);out=am}
+  out.connect(env);env.connect(dest);
+  if(v>0){const os=ctx.createOscillator(),g=ctx.createGain();os.type=o.w||'sawtooth';g.gain.value=v;const f=o.f;os.frequency.setValueAtTime(f[0],t);for(let i=1;i<f.length;i++)os.frequency.linearRampToValueAtTime(f[i],t+d*i/(f.length-1));
+    if(o.vib){const l=ctx.createOscillator(),lg=ctx.createGain();l.frequency.value=o.vib[0];lg.gain.value=o.vib[1];l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+d+.05)}
+    os.connect(g);g.connect(fl);os.start(t);os.stop(t+d+.05)}
+  if(o.n){let b=noiseBuf.get(ctx);if(!b){b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;noiseBuf.set(ctx,b)}
+    const ns=ctx.createBufferSource(),g=ctx.createGain();ns.buffer=b;ns.loop=true;g.gain.value=o.n;ns.connect(g);g.connect(fl);ns.start(t);ns.stop(t+d+.05)}}
+/* synthesised animal noises, in NAMES order: oink, woof, neigh, meow, hum, trumpet, roar, squeak, hiss, ooh-ooh-ah-ah, ribbit */
+const VOICES=[
+ [{f:[230,150,190],d:.17,bp:650,q:3,am:[60,.8],n:.12,v:.7},{f:[250,150,200],d:.2,bp:700,q:3,am:[60,.8],n:.12,v:.7,at:.25}],
+ [{f:[520,330,190],d:.15,bp:750,q:1.4,n:.4,v:.7},{f:[560,340,190],d:.17,bp:800,q:1.4,n:.4,v:.7,at:.27}],
+ [{f:[1150,1450,1100,800,520],d:.85,bp:1700,q:2,vib:[13,110],v:.55}],
+ [{f:[620,960,900,560],d:.5,bp:1500,q:2.2,vib:[6,14],v:.55}],
+ [{w:'triangle',f:[190,220,175],d:.5,lp:700,vib:[5,6],v:.9}],
+ [{f:[360,720,780,640],d:.75,bp:1100,q:2.5,vib:[24,45],am:[32,.4],n:.08,v:.6}],
+ [{f:[170,125,80],d:.95,lp:520,am:[27,.7],n:.5,v:.9}],
+ [{w:'sine',f:[1400,1950,1500],d:.09,bp:1700,v:.6},{w:'sine',f:[1500,2050,1500],d:.09,bp:1800,v:.6,at:.16}],
+ [{f:[75,55],d:.7,lp:1600,am:[19,.6],n:.9,v:.25}],
+ [{w:'triangle',f:[480,640],d:.1,bp:900,v:.8},{w:'triangle',f:[500,660],d:.1,bp:900,v:.8,at:.15},{f:[820,1150,820],d:.12,bp:1500,v:.5,at:.33},{f:[860,1200,820],d:.13,bp:1500,v:.5,at:.5}],
+ [{w:'square',f:[170,250],d:.11,bp:650,q:2,am:[48,.9],v:.6},{w:'square',f:[230,350],d:.17,bp:800,q:2,am:[48,.9],v:.6,at:.15}]];
+const LOUD=[3,1.3,1,1.5,.4,1.5,.45,1,1,1,2.2];
+const play=(list,vol)=>{const a=audio();if(!a)return;const g=a.createGain();g.gain.value=vol||1;g.connect(master);for(const o of list)note(a,g,a.currentTime+.01,o)};
+const sfx={tick:()=>play([{w:'sine',f:[880,760],d:.05,bp:900,v:.25}]),voice:a=>play(VOICES[a],LOUD[a]),
+  lose:()=>play([{f:[300,180,90],d:.5,lp:600,v:.7},{w:'square',f:[310,170,80],d:.5,lp:700,v:.25}]),
+  win:()=>play([523,659,784,1047,1319].map((f,i)=>({w:'triangle',f:[f,f],d:.3,bp:1200,v:.6,at:i*.11})))};
+
+/* --- play log: what the player did and when, kept on this device for tuning difficulty --- */
+if(!Array.isArray(store.logs))store.logs=[];
+let G=null,Gin=false,lastTapEv=null;
+function log(){if(!G)return null;if(!Gin){Gin=true;store.logs.push(G);while(store.logs.length>20)store.logs.shift()}
+  const e=[Math.round(elapsed()*10)/10].concat([].slice.call(arguments));if(G.ev.length<800)G.ev.push(e);save();return e}
+function logEnd(how){if(G&&G.ev.length&&!G.end){G.end=how;G.secs=Math.round(elapsed());G.found=S.found;save()}G=null}
+function logStart(){Gin=false;G={puzzle:S.seed,level:TIERS[S.tier].id,steps:S.lv||null,at:new Date().toISOString(),ev:[]}}
+function nextLevel(){try{const cand=new Uint8Array(NN),cats=[];for(let i=0;i<NN;i++){cand[i]=S.marks[i]===1?0:1;if(S.cats[i])cats.push(i)}
+  const st=solve(S.reg,{nt:true,cand,cats,first:true}).step;return st?st.lvl:0}catch(e){return 0}}
+function forced(i){const left=u=>{let k=0;for(let j=0;j<NN;j++)if(inUnit(j,u)&&j!==i&&!S.marks[j]&&!S.cats[j])k++;return k};
+  return left((i/N)|0)===0||left(N+i%N)===0||left(2*N+S.reg[i])===0?1:0}
+function logText(){return JSON.stringify({app:'ZooDoku',v:1,screen:[innerWidth,innerHeight],
+  key:'ev rows are [seconds, type, ...]. x: [1 mark / 0 clear, tiles, of which on an animal]. find: [tile, animal, 1 if it was the last open tile in its row/column/colour, easiest logic level available (1-5, 0 unknown)]. miss: [tile, level]. hint: [level or kind]. steps = deductions the designer needed per level 1-5.',
+  games:store.logs})}
+
+/* --- game state --- */
+const fmt=s=>((s/60)|0)+':'+String((s|0)%60).padStart(2,'0');
+function elapsed(){return S?S.elapsed+(S.t0?(performance.now()-S.t0)/1000:0):0}
+function say(t,big){statusEl.textContent=t;statusEl.classList.toggle('big',!!big)}
+function hashFor(p){return '#'+TIERS[p.tier].id+'-'+p.seed}
+function parseHash(){const m=/^#([a-z]+)-(\d{1,7})(-free)?$/.exec(location.hash||'');if(!m)return null;const t=TIERS.findIndex(x=>x.id===m[1]);return t<0?null:{tier:t,seed:+m[2],nt:true}}
+function hud(){if(!S)return;$('found').textContent=S.found;$('time').textContent=fmt(elapsed());$('num').textContent='No. '+S.seed;
+  [...$('tiers').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===S.tier));
+  $('bNew').classList.toggle('primary',S.won);$('bRestart').classList.toggle('primary',S.lost)}
+setInterval(()=>{if(S&&S.t0)$('time').textContent=fmt(elapsed())},500);
+function clearHint(){for(const r of rings)r.parent&&r.parent.remove(r);rings=[];for(const t of tiles)t.userData.lift=0}
+function setMark(i,m){if(S.marks[i]===m)return;S.marks[i]=m;const p=tiles[i].userData.mark;p.visible=m>0}
+function ring(i){const r=new THREE.Mesh(planeG,ringMat);r.position.y=.03;r.renderOrder=3;tiles[i].add(r);rings.push(r)}
+
+function build(p,restore){
+  logEnd('quit');
+  while(board.children.length)board.remove(board.children[0]);while(fx.children.length)fx.remove(fx.children[0]);
+  tiles=[];rings=[];confetti=[];
+  const rng=mulberry32(p.seed+99),hs=PAL.map(()=>.3);
+  S={seed:p.seed,tier:p.tier,nt:p.nt,reg:p.reg,sol:p.sol,marks:new Uint8Array(NN),cats:new Uint8Array(NN),zoo:[],lv:p.lv,found:0,won:false,lost:false,elapsed:0,t0:0};
+  S.zoo=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=(rng()*(i+1))|0;[S.zoo[i],S.zoo[j]]=[S.zoo[j],S.zoo[i]]}
+  for(let i=0;i<NN;i++){const g=p.reg[i],r=(i/N)|0,c=i%N,s=sideM[g];
+    const t=new THREE.Mesh(boxG,[s,s,topM[g],s,s,s]);t.position.set(c-5,reduce?hs[g]:hs[g]-5,r-5);
+    const mk=new THREE.Mesh(planeG,xMat);mk.scale.setScalar(.72);mk.position.y=.015;mk.visible=false;mk.renderOrder=2;t.add(mk);
+    t.userData={i,h:hs[g],lift:0,delay:reduce?0:(r+c)*.028,mark:mk,cat:null};board.add(t);tiles.push(t)}
+  const ws=[],wall=(x,z,w,d)=>ws.push([x,z,w,d]);
+  for(let i=0;i<NN;i++){const r=(i/N)|0,c=i%N;
+    if(c<N-1&&p.reg[i]!==p.reg[i+1])wall(c-4.5,r-5,.1,1.1);if(r<N-1&&p.reg[i]!==p.reg[i+N])wall(c-5,r-4.5,1.1,.1)}
+  wall(-5.52,0,.14,11.18);wall(5.52,0,.14,11.18);wall(0,-5.52,11.18,.14);wall(0,5.52,11.18,.14);
+  for(const q of[[-5.56,0,.14,11.2],[5.56,0,.14,11.2],[0,-5.56,11.2,.14],[0,5.56,11.2,.14]]){const m=new THREE.Mesh(cube,woodM);m.scale.set(q[2],.1,q[3]);m.position.set(q[0],.33,q[1]);board.add(m)}
+  for(const x of[-5.56,5.56])for(const z of[-5.56,5.56]){const m=new THREE.Mesh(postG,postM);m.position.set(x,.38,z);board.add(m)}
+  const wm=new THREE.InstancedMesh(wallG,wallM,ws.length),o=new THREE.Object3D();ws.forEach((a,k)=>{o.position.set(a[0],.3,a[1]);o.scale.set(a[2],1,a[3]);o.updateMatrix();wm.setMatrixAt(k,o.matrix)});board.add(wm);
+  if(restore&&restore.seed===p.seed&&restore.tier===p.tier&&restore.cats){
+    restore.cats.forEach((v,i)=>{if(v&&p.sol[i])reveal(i,true)});restore.marks.forEach((v,i)=>{if(v&&!S.cats[i])setMark(i,v)});S.elapsed=restore.elapsed||0}
+  logStart();busy=false;$('loading').hidden=true;say(HELP);hud();fit();
+  try{if(location.hash!==hashFor(S))location.hash=hashFor(S)}catch(e){}
+}
+function newGame(seed,tier,nt,restore){nt=true;const tok=++genToken;busy=true;$('loading').hidden=false;
+  store.tier=tier;save();
+  const g=new Gen(seed,tier,nt);
+  (function run(){if(tok!==genToken)return;const end=performance.now()+14;let r=null;
+    while(performance.now()<end&&!(r=g.tick()));
+    if(r)build({seed,tier,nt,reg:r.reg,sol:r.sol,lv:r.lv.slice(1)},restore);else setTimeout(run,0)})()}
+const rndSeed=()=>1+((Math.random()*99999)|0);
+
+function reveal(i,silent){const lvl=silent?0:nextLevel(),was=silent?0:forced(i);
+  if(!S.sol[i]){log('miss',i,lvl);S.lost=true;if(S.t0){S.elapsed=elapsed();S.t0=0}
+    const t=tiles[i];t.material=[holeM,holeM,holeM,holeM,holeM,holeM];t.userData.lift=-.35;t.userData.mark.visible=false;shake=reduce?0:.5;
+    sfx.lose();say('That spot is empty. Game over.',true);hud();logEnd('lost');return}
+  S.cats[i]=1;S.found++;setMark(i,0);
+  const kind=S.zoo[(i/N)|0],cat=makeAnimal(kind);if(silent)cat.userData.age=9;tiles[i].add(cat);tiles[i].userData.cat=cat;
+  const r=(i/N)|0,c=i%N;
+  for(let j=0;j<NN;j++){if(S.cats[j]||S.marks[j])continue;const rr=(j/N)|0,cc=j%N;
+    if(rr===r||cc===c||S.reg[j]===S.reg[i]||(S.nt&&Math.abs(rr-r)<=1&&Math.abs(cc-c)<=1))setMark(j,2)}
+  if(silent)return;
+  log('find',i,NAMES[kind],was,lvl);
+  if(!reduce)for(let j=0;j<NN;j++)if(!S.cats[j]&&!S.marks[j])tiles[j].userData.hop=-.12-Math.hypot(((j/N)|0)-r,j%N-c)*.045;
+  sfx.voice(kind);
+  if(S.found===N){S.won=true;S.elapsed=elapsed();S.t0=0;setTimeout(sfx.win,350);
+    say('Zoo complete! All 11 found in '+fmt(S.elapsed)+'.',true);if(!reduce)burst();logEnd('won')}
+  else say('You found the '+NAMES[kind]+'. '+S.found+' of 11.');
+  hud()}
+function burst(){const g=new THREE.PlaneGeometry(.22,.14);
+  for(let k=0;k<110;k++){const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:PAL[k%PAL.length],side:THREE.DoubleSide}));
+    m.position.set((Math.random()-.5)*12,5+Math.random()*7,(Math.random()-.5)*12);m.userData={vy:1.5+Math.random()*2.5,rx:Math.random()*6,rz:Math.random()*6};fx.add(m);confetti.push(m)}}
+
+/* --- hint: ask the designer's own solver for the next step --- */
+const lineName=(ax,a,b)=>(ax?'column':'row')+(a===b?' '+(a+1):'s '+(a+1)+' to '+(b+1));
+const unitName=u=>u<N?'row '+(u+1):u<2*N?'column '+(u-N+1):'the '+CNAME[u-2*N]+' region';
+const inUnit=(i,u)=>u<N?((i/N)|0)===u:u<2*N?i%N===u-N:S.reg[i]===u-2*N;
+const colours=m=>{const a=[];for(let g=0;g<N;g++)if(m>>g&1)a.push(CNAME[g]);return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0]};
+function hint(){if(!S||busy||S.won||S.lost)return;clearHint();
+  for(let i=0;i<NN;i++)if(S.marks[i]===1&&S.sol[i]){ring(i);log('hint','wrong-x');say('This ✕ is sitting on an animal. Clear it and think again.');return}
+  const cand=new Uint8Array(NN),cats=[];for(let i=0;i<NN;i++){cand[i]=S.marks[i]===1?0:1;if(S.cats[i])cats.push(i)}
+  const st=solve(S.reg,{nt:S.nt,cand,cats,first:true}).step;
+  if(!st){const i=S.sol.findIndex((v,j)=>v&&!S.cats[j]);ring(i);log('hint','show');say('An animal is hiding here.');return}
+  log('hint',st.lvl);
+  const lift=f=>{for(let i=0;i<NN;i++)if(f(i))tiles[i].userData.lift=.3};
+  if(st.kind==='last'){ring(st.cat);lift(i=>inUnit(i,st.unit));const u=unitName(st.unit);say(u[0].toUpperCase()+u.slice(1)+' has only one spot left. Double-tap it.');return}
+  st.elim.forEach(ring);const ln=lineName(st.ax,st.a,st.b),k=st.b-st.a+1,inL=i=>{const p=st.ax?i%N:(i/N)|0;return p>=st.a&&p<=st.b};
+  if(st.kind==='kill'){lift(i=>inUnit(i,st.unit)&&!S.marks[i]);say('An animal on the ringed tile would leave '+unitName(st.unit)+' with no spot. Mark it ✕.')}
+  else if(st.kind==='in'){lift(i=>st.mask>>S.reg[i]&1&&!S.marks[i]&&!S.cats[i]);
+    say(k===1?'All of '+colours(st.mask)+"'s spots are in "+ln+', so its animal is there. Mark the ringed tiles ✕.'
+      :colours(st.mask)+' only have spots inside '+ln+', so they take all '+k+' animals there. Mark the ringed tiles ✕.')}
+  else{lift(i=>inL(i)&&!S.marks[i]&&!S.cats[i]);
+    say(k===1?'Every spot left in '+ln+' is '+colours(st.mask)+', so that animal is in this '+(st.ax?'column':'row')+'. Mark the ringed tiles ✕.'
+      :'The spots left in '+ln+' are all '+colours(st.mask)+', so those '+k+' animals sit there. Mark the ringed tiles ✕.')}}
+
+/* --- input: tap = ✕, double-tap = reveal, drag = paint --- */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let drag=null,lastTap={i:-1,t:0};
+function pick(e){const b=canvas.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(ptr,camera);
+  const h=ray.intersectObjects(tiles,false)[0];if(!h)return -1;let o=h.object;while(o&&o.userData.i===undefined)o=o.parent;return o?o.userData.i:-1}
+function paint(i){if(S.cats[i])return;if((S.marks[i]?1:0)!==drag.mode){setMark(i,drag.mode);drag.n++;if(drag.mode&&S.sol[i])drag.bad++;tiles[i].position.y-=.1;sfx.tick()}}
+canvas.addEventListener('pointerdown',e=>{if(!S||busy||S.won||S.lost)return;const i=pick(e);if(i<0)return;
+  try{canvas.setPointerCapture(e.pointerId)}catch(x){}
+  if(!S.t0)S.t0=performance.now();clearHint();if(statusEl.textContent!==HELP&&!S.found)say(HELP);
+  if(lastTap.i===i&&e.timeStamp-lastTap.t<350&&!S.cats[i]){if(G&&lastTapEv&&G.ev[G.ev.length-1]===lastTapEv)G.ev.pop();drag={dbl:true,i};return}
+  if(S.cats[i]){drag=null;return}
+  drag={mode:S.marks[i]?0:1,last:i,start:i,moved:false,n:0,bad:0};paint(i)});
+canvas.addEventListener('pointermove',e=>{if(!drag||drag.dbl)return;const i=pick(e);if(i<0||i===drag.last)return;
+  const r0=(drag.last/N)|0,c0=drag.last%N,r1=(i/N)|0,c1=i%N,n=Math.max(Math.abs(r1-r0),Math.abs(c1-c0));
+  for(let s=1;s<=n;s++)paint(Math.round(r0+(r1-r0)*s/n)*N+Math.round(c0+(c1-c0)*s/n));
+  drag.moved=true;drag.last=i});
+function up(e){if(!drag)return;const d=drag;drag=null;
+  if(!d.dbl&&d.n)lastTapEv=log('x',d.mode,d.n,d.bad);
+  if(d.dbl){lastTap.i=-1;if(pick(e)===d.i)reveal(d.i)}
+  else if(!d.moved)lastTap={i:d.start,t:e.timeStamp};else lastTap.i=-1}
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',()=>{drag=null});
+
+/* --- controls --- */
+TIERS.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.id='tier-'+t.id;b.textContent=t.name;b.onclick=()=>{if(S&&S.tier===i&&!S.won&&!S.lost)return;newGame(rndSeed(),i,S?S.nt:true)};$('tiers').append(b)});
+$('bHint').onclick=hint;
+$('bNew').onclick=()=>newGame(rndSeed(),S?S.tier:1,S?S.nt:true);
+$('bRestart').onclick=()=>{if(S&&!busy){logEnd('restart');build({seed:S.seed,tier:S.tier,nt:S.nt,reg:S.reg,sol:S.sol,lv:S.lv})}};
+function logInfo(){const n=store.logs.length;$('logInfo').textContent=n?n+(n===1?' game':' games')+' recorded on this device (the last 20 are kept). Copy the log and paste it to whoever is tuning the puzzles.':'No games recorded yet. Play a few, then copy the log from here.'}
+$('bHelp').onclick=()=>{$('howto').open=!store.seen;$('optSound').checked=store.sound!==false;$('logOut').hidden=true;logInfo();$('help').hidden=false};
+$('bClose').onclick=()=>{$('help').hidden=true};
+$('bCopy').onclick=()=>{const t=logText(),b=$('bCopy'),done=m=>{b.textContent=m;setTimeout(()=>{b.textContent='Copy log'},2200)};
+  const manual=()=>{const o=$('logOut');o.value=t;o.hidden=false;o.focus();o.select();try{o.setSelectionRange(0,t.length)}catch(e){}done('Select all, then copy')};
+  try{navigator.clipboard.writeText(t).then(()=>done('Copied'),manual)}catch(e){manual()}};
+let clearArm=0;$('bClear').onclick=()=>{const b=$('bClear');if(Date.now()-clearArm<3000){store.logs=[];if(G&&G.ev.length)G.ev=[];save();clearArm=0;b.textContent='Clear log';$('logOut').hidden=true;logInfo()}
+  else{clearArm=Date.now();b.textContent='Tap again to clear';setTimeout(()=>{if(clearArm){clearArm=0;b.textContent='Clear log'}},3000)}};
+$('optSound').onchange=e=>{store.sound=e.target.checked;save();if(store.sound){unlock();sfx.voice(S?S.zoo[0]:3)}};
+addEventListener('hashchange',()=>{const h=parseHash();if(h&&S&&(h.seed!==S.seed||h.tier!==S.tier||h.nt!==S.nt))newGame(h.seed,h.tier,h.nt)});
+
+/* --- render loop --- */
+let last=performance.now();const back=k=>{const c=2.2;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  for(const t of tiles){const u=t.userData;if(u.delay>0){u.delay-=dt;continue}
+    t.position.y+=(u.h+u.lift-t.position.y)*Math.min(1,dt*(reduce?60:11));
+    if(u.hop!==undefined){u.hop+=dt;if(u.hop>=0){const k=u.hop/.4,z=k>=1?1:1-.2*Math.sin(Math.PI*k);t.scale.set(z,1,z);if(k>=1)u.hop=undefined}}
+    const c=u.cat;if(c){const d=c.userData,k=Math.min(1,(d.age+=dt)/.5);c.scale.setScalar(reduce?1:Math.max(.001,back(k)));
+      let y=reduce?0:Math.sin(Math.PI*k)*.8;
+      if(!reduce)y+=S.won?Math.abs(Math.sin(T*5-(u.i%N)*.5-((u.i/N)|0)*.35))*.5:Math.sin(T*2+d.ph)*.015;
+      c.position.y=y;d.tail.rotation.z=reduce?0:Math.sin(T*(S.won?8:2.2)+d.ph)*(S.won?.35:.1)}}
+  const p=1+Math.sin(T*6)*.09;for(const r of rings)r.scale.setScalar(reduce?1:p);
+  for(let i=confetti.length-1;i>=0;i--){const m=confetti[i];m.position.y-=m.userData.vy*dt;m.rotation.x+=m.userData.rx*dt;m.rotation.z+=m.userData.rz*dt;if(m.position.y<-2){fx.remove(m);confetti.splice(i,1)}}
+  camera.position.copy(base);if(shake>.01){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake*=Math.pow(.02,dt)}
+  renderer.render(scene,camera)}
+
+/* test hook: state + screen position of a cell */
+window.zoodoku={audio:()=>ac?ac.state:'none',rms:a=>{const c=new OfflineAudioContext(1,66150,44100);const g=c.createGain();g.gain.value=LOUD[a];g.connect(c.destination);for(const o of VOICES[a])note(c,g,0,o);return c.startRendering().then(b=>{const d=b.getChannelData(0);let q=0,p=0;for(const x of d){q+=x*x;p=Math.max(p,Math.abs(x))}return[+Math.sqrt(q/d.length).toFixed(3),+p.toFixed(2)]})},state:()=>S,xy:i=>{const v=new THREE.Vector3((i%N)-5,tiles[i].userData.h,((i/N)|0)-5).project(camera),b=canvas.getBoundingClientRect();return[b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]}};
+/* --- boot --- */
+function start(data){const h=parseHash();
+  if(data&&data.seed)newGame(data.seed,data.tier,data.nt,data);
+  else if(h)newGame(h.seed,h.tier,h.nt);
+  else newGame(rndSeed(),store.tier===undefined?1:store.tier,store.nt!==false);
+  if(!store.seen){$('bHelp').onclick();store.seen=1;save()}}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>S?{seed:S.seed,tier:S.tier,nt:S.nt,marks:Array.from(S.marks),cats:Array.from(S.cats),elapsed:elapsed()}:{});
+fit();requestAnimationFrame(frame);
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+})();
+</script>
+
+</body>
+</html>
