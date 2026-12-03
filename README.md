@@ -1,1 +1,1 @@
-[zoodoku](https://github.io/mbrenig/zoodoku)
+[zoodoku](https://github.io/mbrenig/zoodoku/)
