@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Google Tag Manager -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TQM2LS7R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google Tag Manager -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -371,6 +379,10 @@ const sfx={tick:()=>play([{src:'sine',f:[880,760],d:.05,v:.12,env:[0,1,0]}]),voi
   lose:()=>play([{src:'saw',f:[300,180,90],d:.5,fm:[[[700,400],2,2]],v:.6},{src:'square',f:[310,170,80],d:.5,fm:[[[900,500],2,1]],v:.3}]),
   win:()=>play([523,659,784,1047,1319].map((f,i)=>({src:'tri',f:[f,f],d:.3,v:.3,env:[0,1,.6,0],at:i*.11})))};
 
+/* --- analytics: game events go on the data layer; they are only sent anywhere if a Tag Manager container is on the page --- */
+function track(ev,p){try{(window.dataLayer=window.dataLayer||[]).push(Object.assign({event:ev},p))}catch(e){}}
+const gameInfo=()=>({level:TIERS[S.tier].id,puzzle_number:S.seed});
+
 /* --- play log: what the player did and when, kept on this device for tuning difficulty --- */
 if(!Array.isArray(store.logs))store.logs=[];
 let G=null,Gin=false,lastTapEv=null;
@@ -420,7 +432,7 @@ function build(p,restore){
   const wm=new THREE.InstancedMesh(wallG,wallM,ws.length),o=new THREE.Object3D();ws.forEach((a,k)=>{o.position.set(a[0],.3,a[1]);o.scale.set(a[2],1,a[3]);o.updateMatrix();wm.setMatrixAt(k,o.matrix)});board.add(wm);
   if(restore&&restore.seed===p.seed&&restore.tier===p.tier&&restore.cats){
     restore.cats.forEach((v,i)=>{if(v&&p.sol[i])reveal(i,true)});restore.marks.forEach((v,i)=>{if(v&&!S.cats[i])setMark(i,v)});S.elapsed=restore.elapsed||0}
-  logStart();busy=false;$('loading').hidden=true;say(HELP);hud();fit();
+  if(!restore)track('puzzle_start',gameInfo());logStart();busy=false;$('loading').hidden=true;say(HELP);hud();fit();
   try{if(location.hash!==hashFor(S))location.hash=hashFor(S)}catch(e){}
 }
 function newGame(seed,tier,nt,restore){nt=true;const tok=++genToken;busy=true;$('loading').hidden=false;
@@ -434,7 +446,7 @@ const rndSeed=()=>1+((Math.random()*99999)|0);
 function reveal(i,silent){const lvl=silent?0:nextLevel(),was=silent?0:forced(i);
   if(!S.sol[i]){log('miss',i,lvl);S.lost=true;if(S.t0){S.elapsed=elapsed();S.t0=0}
     const t=tiles[i];t.material=[holeM,holeM,holeM,holeM,holeM,holeM];t.userData.lift=-.35;t.userData.mark.visible=false;shake=reduce?0:.5;
-    sfx.lose();say('That spot is empty. Game over.',true);hud();logEnd('lost');return}
+    sfx.lose();say('That spot is empty. Game over.',true);hud();track('puzzle_end',Object.assign(gameInfo(),{result:'lost',animals_found:S.found,seconds:Math.round(S.elapsed),hints:S.hints||0}));logEnd('lost');return}
   S.cats[i]=1;S.found++;setMark(i,0);
   const kind=S.zoo[(i/N)|0],cat=makeAnimal(kind);if(silent)cat.userData.age=9;tiles[i].add(cat);tiles[i].userData.cat=cat;
   const r=(i/N)|0,c=i%N;
@@ -445,7 +457,7 @@ function reveal(i,silent){const lvl=silent?0:nextLevel(),was=silent?0:forced(i);
   if(!reduce)for(let j=0;j<NN;j++)if(!S.cats[j]&&!S.marks[j])tiles[j].userData.hop=-.12-Math.hypot(((j/N)|0)-r,j%N-c)*.045;
   sfx.voice(kind);
   if(S.found===N){S.won=true;S.elapsed=elapsed();S.t0=0;setTimeout(sfx.win,350);
-    say('Zoo complete! All 11 found in '+fmt(S.elapsed)+'.',true);if(!reduce)burst();logEnd('won')}
+    say('Zoo complete! All 11 found in '+fmt(S.elapsed)+'.',true);if(!reduce)burst();track('puzzle_end',Object.assign(gameInfo(),{result:'won',animals_found:N,seconds:Math.round(S.elapsed),hints:S.hints||0}));logEnd('won')}
   else say('You found the '+NAMES[kind]+'. '+S.found+' of 11.');
   hud()}
 function burst(){const g=new THREE.PlaneGeometry(.22,.14);
@@ -457,7 +469,7 @@ const lineName=(ax,a,b)=>(ax?'column':'row')+(a===b?' '+(a+1):'s '+(a+1)+' to '+
 const unitName=u=>u<N?'row '+(u+1):u<2*N?'column '+(u-N+1):'the '+CNAME[u-2*N]+' region';
 const inUnit=(i,u)=>u<N?((i/N)|0)===u:u<2*N?i%N===u-N:S.reg[i]===u-2*N;
 const colours=m=>{const a=[];for(let g=0;g<N;g++)if(m>>g&1)a.push(CNAME[g]);return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0]};
-function hint(){if(!S||busy||S.won||S.lost)return;clearHint();
+function hint(){if(!S||busy||S.won||S.lost)return;clearHint();S.hints=(S.hints||0)+1;track('hint_used',gameInfo());
   for(let i=0;i<NN;i++)if(S.marks[i]===1&&S.sol[i]){ring(i);log('hint','wrong-x');say('This ✕ is sitting on an animal. Clear it and think again.');return}
   const cand=new Uint8Array(NN),cats=[];for(let i=0;i<NN;i++){cand[i]=S.marks[i]===1?0:1;if(S.cats[i])cats.push(i)}
   const st=solve(S.reg,{nt:S.nt,cand,cats,first:true}).step;
@@ -509,9 +521,10 @@ $('bCopy').onclick=()=>{const t=logText(),b=$('bCopy'),done=m=>{b.textContent=m;
 const SHARE='https://mbrenig.github.io/zoodoku/';
 $('bLink').onclick=()=>{const b=$('bLink'),done=m=>{b.textContent=m;setTimeout(()=>{b.textContent='Copy link'},2200)};
   const manual=()=>{try{const r=document.createRange();r.selectNodeContents($('shareUrl'));const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}done('Link selected')};
+  track('share',{method:'copy_link'});
   try{navigator.clipboard.writeText(SHARE).then(()=>done('Copied'),manual)}catch(e){manual()}};
 $('bShare').hidden=!navigator.share;
-$('bShare').onclick=()=>{try{navigator.share({title:'ZooDoku',text:'Find the 11 hidden animals. A logic puzzle with no guessing.',url:SHARE}).catch(e=>{if(!e||e.name!=='AbortError')$('bLink').onclick()})}catch(e){$('bLink').onclick()}};
+$('bShare').onclick=()=>{track('share',{method:'share_sheet'});try{navigator.share({title:'ZooDoku',text:'Find the 11 hidden animals. A logic puzzle with no guessing.',url:SHARE}).catch(e=>{if(!e||e.name!=='AbortError')$('bLink').onclick()})}catch(e){$('bLink').onclick()}};
 let clearArm=0;$('bClear').onclick=()=>{const b=$('bClear');if(Date.now()-clearArm<3000){store.logs=[];if(G&&G.ev.length)G.ev=[];save();clearArm=0;b.textContent='Clear log';$('logOut').hidden=true;logInfo()}
   else{clearArm=Date.now();b.textContent='Tap again to clear';setTimeout(()=>{if(clearArm){clearArm=0;b.textContent='Clear log'}},3000)}};
 $('optSound').onchange=e=>{store.sound=e.target.checked;save();if(store.sound){unlock();sfx.voice(S?S.zoo[0]:3)}};
